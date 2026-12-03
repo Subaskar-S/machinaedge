@@ -50,6 +50,21 @@ shutdown). Each is constructed with its dependencies injected so it can be unit-
 4. If the broker is down, polling and storage continue. On reconnect the backlog drains.
 5. Backend de-duplicates on `message_id`. Duplicates are harmless.
 
+## Storage details (implemented in `edge/src/storage.cpp`)
+
+- One SQLite file in WAL mode, `synchronous=FULL`, STRICT tables. The gateway is the only writer; every call is serialised
+  by a mutex, so poller threads and the outbox dispatcher can share one connection.
+- `commit(sample, anomalies)` writes the telemetry row, anomaly rows and one outbox row per message inside one
+  `BEGIN IMMEDIATE` transaction. Any failure rolls everything back.
+- Sequence numbers are per `(gateway_id, machine_id)`. A number is consumed even when the commit fails, so a lost sample
+  leaves a visible gap. After a restart the counter resumes at `MAX(sequence) + 1`.
+- Health: `ok`, `degraded` (database locked, transient) and `failed` (disk full, I/O error, corruption). A caller error
+  such as an invalid message does not change health. Samples that could not be stored are counted as `dropped_samples`.
+- `max_database_bytes` bounds the file size on small edge disks; writes beyond it fail with `full`.
+- Schema changes are forward-only migrations recorded in `schema_migrations`. A database newer than the binary is refused.
+- Readers (backend, SQLite MCP) open the file with `mode=ro`. Do not mount the volume read-only: a WAL reader needs to
+  create the `-shm` file.
+
 ## Ports
 
 | Service | Port | Exposure |

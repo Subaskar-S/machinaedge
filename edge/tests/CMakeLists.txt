@@ -13,15 +13,22 @@ add_executable(machinaedge_core_tests
     test_address.cpp
     test_backoff.cpp
     test_build_info.cpp
+    test_id_generator.cpp
     test_libmodbus_transport.cpp
     test_machine_config.cpp
+    test_messages.cpp
     test_poller.cpp
     test_register_codec.cpp
     test_source_guards.cpp
+    test_storage.cpp
+    test_storage_behaviour.cpp
+    test_text_checks.cpp
     test_time_format.cpp)
-target_link_libraries(machinaedge_core_tests PRIVATE machinaedge_core GTest::gtest_main)
+target_link_libraries(machinaedge_core_tests PRIVATE machinaedge_core GTest::gtest_main machinaedge_sqlite)
+target_include_directories(machinaedge_core_tests PRIVATE ${PROJECT_SOURCE_DIR}/edge/src)
 # Tests read shared contract files (examples, golden vectors, shipped configs) from the repository.
 target_compile_definitions(machinaedge_core_tests PRIVATE
-    MACHINAEDGE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+    MACHINAEDGE_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+    MACHINAEDGE_CONTRACT_OUTPUT_DIR="${PROJECT_BINARY_DIR}/contract-output")
 machinaedge_configure_target(machinaedge_core_tests)
 gtest_discover_tests(machinaedge_core_tests)

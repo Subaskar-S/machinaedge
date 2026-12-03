@@ -1,13 +1,17 @@
 #pragma once
 
+#include <type_traits>
 #include <utility>
 #include <variant>
 
 namespace machinaedge {
 
 /// Value-or-error for operations whose failure is expected (I/O, parsing). Not for programmer
-/// errors. std::expected is not assumed to be available (see .kiro/steering/coding-standards.md).
+/// errors. T and E must be different types (use a small error struct when both would be a string).
+/// std::expected is not assumed to be available (see .kiro/steering/coding-standards.md).
 template <typename T, typename E> class Result {
+    static_assert(!std::is_same_v<T, E>, "Result<T, E> needs distinct value and error types");
+
   public:
     Result(T value)
         : data_(std::in_place_index<0>, std::move(value)) {}  // NOLINT: implicit by design

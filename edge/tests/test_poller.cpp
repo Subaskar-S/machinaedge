@@ -160,7 +160,7 @@ TEST(PlanReads, TouchingRegistersBecomeOneRead) {
 
 TEST(PlanReads, InputOrderDoesNotMatter) {
     auto registers = chain(10, 4);
-    std::reverse(registers.begin(), registers.end());
+    std::ranges::reverse(registers);
     EXPECT_EQ(plan_reads(registers), (std::vector<PlannedRead>{{kHolding, 10, 4}}));
 }
 

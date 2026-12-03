@@ -1,6 +1,10 @@
 ---
-# Test code: inherits the repository rules and relaxes checks that do not fit assertions and fakes.
-InheritParentConfig: true
+# Test code: inherits the repository rules and relaxes checks that add noise to assertions, fixtures and
+# fakes. Production code under edge/src and edge/include keeps every check.
+#  - unchecked-optional-access: tests assert has_value() first or crash loudly, which is the desired failure
+#  - magic numbers / cognitive complexity / swappable parameters: test data and table-driven cases
+#  - C arrays: brace-initialised case tables read better than std::array with explicit sizes
+#  - fixture member names: GoogleTest fixtures use plain public-style names
 Checks: >
   -bugprone-unchecked-optional-access,
   -bugprone-random-generator-seed,
@@ -8,8 +12,13 @@ Checks: >
   -bugprone-too-small-loop-variable,
   -readability-magic-numbers,
   -readability-function-cognitive-complexity,
+  -readability-identifier-naming,
   -cppcoreguidelines-prefer-member-initializer,
   -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
   -cppcoreguidelines-avoid-non-const-global-variables,
-  -cppcoreguidelines-owning-memory
+  -cppcoreguidelines-avoid-c-arrays,
+  -modernize-avoid-c-arrays,
+  -cppcoreguidelines-owning-memory,
+  -performance-inefficient-vector-operation
+InheritParentConfig: true
 ...

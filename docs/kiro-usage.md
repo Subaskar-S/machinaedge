@@ -142,6 +142,22 @@ Config: `.kiro/settings/mcp.json`. Each server was started by a JSON-RPC `initia
 - Test-reliability: one test asserted a connection count before the server thread had counted it (race). Fixed with a
   bounded wait; the suite then ran 5 times in a row with no failure.
 
+- Task 5 (SQLite storage): 146 C++ tests. Property P7 (sequence numbers strictly increase across restarts and failed
+  commits) runs 600 random steps over three machines; atomicity is proven by forcing a failure in the middle of a
+  transaction (duplicate event id) and checking that telemetry, anomalies and outbox rows are all absent.
+- Contract proof across languages: the C++ unit tests write serialised messages and a populated gateway database;
+  `tests/integration/test_cpp_contract_output.py` validates every stored payload with the real JSON Schemas and reads the
+  database through a separate read-only connection, exactly as the backend will. It also asserts that the outbox payload
+  is byte-identical to the stored document and that the history query uses its index.
+- Mutation testing found two real gaps in my first test set: removing the `AND sent_utc IS NULL` guard in `mark_sent`
+  (a duplicate broker acknowledgement would overwrite the first acknowledgement time) and removing the `Z` check in the
+  timestamp validator (every other check happened to reject the same inputs). Both now have a direct test. All 15
+  mutations on storage, messages and text checks fail at least one test.
+- `make linux-check` caught a real portability bug before CI did: CMake 3.28 on Ubuntu names the SQLite target
+  `SQLite::SQLite3`, newer CMake `SQLite3::SQLite3`. A project-local alias works with both.
+- A `Result<std::string, std::string>` was ambiguous, so `Result` now rejects equal value and error types at compile
+  time and serialisation uses its own error struct.
+
 ## Limits and corrections encountered
 
 - Supervised mode refused to write JSON Schema files with a remote `$schema` URL. Work continued in Autopilot instead of

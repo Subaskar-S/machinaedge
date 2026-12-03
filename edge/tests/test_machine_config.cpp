@@ -19,6 +19,7 @@ using machinaedge::ConfigIssue;
 using machinaedge::ParseResult;
 using machinaedge::testing::read_json;
 using machinaedge::testing::repo_path;
+using machinaedge::testing::ScratchDirectory;
 using Json = nlohmann::json;
 
 Json valid_config() {
@@ -348,37 +349,6 @@ TEST(MachineConfig, P9_ApprovalFieldsMustBeWellFormed) {
 }
 
 // ---------------------------------------------------------------- files and directories
-
-class ScratchDirectory {
-  public:
-    ScratchDirectory() : path_(std::filesystem::temp_directory_path() / unique_name()) {
-        std::filesystem::create_directories(path_);
-    }
-    ScratchDirectory(const ScratchDirectory&) = delete;
-    ScratchDirectory& operator=(const ScratchDirectory&) = delete;
-    ScratchDirectory(ScratchDirectory&&) = delete;
-    ScratchDirectory& operator=(ScratchDirectory&&) = delete;
-    ~ScratchDirectory() {
-        std::error_code ignored;
-        std::filesystem::remove_all(path_, ignored);
-    }
-    [[nodiscard]] const std::filesystem::path& path() const {
-        return path_;
-    }
-    void write(const std::string& name, const std::string& text) const {
-        std::ofstream(path_ / name) << text;
-    }
-
-  private:
-    static std::string unique_name() {
-        static std::atomic<int> counter{0};
-        const auto ticks = std::chrono::steady_clock::now().time_since_epoch().count();
-        return "machinaedge-config-test-" + std::to_string(ticks) + "-" +
-               std::to_string(counter.fetch_add(1));
-    }
-
-    std::filesystem::path path_;
-};
 
 TEST(MachineConfigFiles, MissingAndMalformedFilesAreReportedNotThrown) {
     const ScratchDirectory scratch;

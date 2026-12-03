@@ -56,18 +56,18 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
   - [x] 4.4 Integration test against the real simulator process
     - _Requirements: 2.1_
 
-- [ ] 5. Local storage (C++)
-  - [ ] 5.1 SQLite schema, WAL mode, migrations table
+- [x] 5. Local storage (C++)
+  - [x] 5.1 SQLite schema, WAL mode, migrations table
     - _Requirements: 4.2_
-  - [ ] 5.2 Transactional `commit(sample, anomalies)` writing telemetry, anomalies and outbox rows
+  - [x] 5.2 Transactional `commit(sample, anomalies)` writing telemetry, anomalies and outbox rows
     - _Requirements: 4.1_
-  - [ ] 5.3 Sequence recovery after restart
+  - [x] 5.3 Sequence recovery after restart
     - _Requirements: 4.4_
-  - [ ]* 5.4 Property test P7 (sequence monotonic across restarts)
+  - [x]* 5.4 Property test P7 (sequence monotonic across restarts)
     - _Requirements: 4.4_
-  - [ ] 5.5 Storage failure keeps polling alive and reports `failed`
+  - [x] 5.5 Storage failure keeps polling alive and reports `failed`
     - _Requirements: 4.5_
-  - [ ] 5.6 Telemetry serialisation test against `telemetry.v1` examples
+  - [x] 5.6 Telemetry serialisation test against `telemetry.v1` examples
     - Covers P10 for C++ output
     - _Requirements: 14.1_
 

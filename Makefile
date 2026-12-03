@@ -71,13 +71,13 @@ py-types: ## mypy (strict)
 py-test: ## pytest (unit + contract tests)
 	$(UV) pytest -m "not integration"
 
-integration-test: cpp-build ## Real C++ client against the real Python simulator (no mocks)
+integration-test: cpp-test ## Real C++ client vs real simulator; C++ output vs JSON Schemas (no mocks)
 	$(UV) pytest -m integration tests/integration
 
 linux-check: ## Build and test the C++ code on Ubuntu 24.04 (GCC 13, libmodbus 3.1) like CI does; needs Docker
 	docker run --rm -v "$(CURDIR)":/src:ro ubuntu:24.04 bash -lc 'set -e; export DEBIAN_FRONTEND=noninteractive; \
 	  apt-get update -qq >/dev/null && apt-get install -y -qq ninja-build cmake pkg-config g++ libgtest-dev \
-	  nlohmann-json3-dev libmodbus-dev >/dev/null; mkdir -p /work && cp -r /src/. /work/ && cd /work && rm -rf build && \
+	  nlohmann-json3-dev libmodbus-dev libsqlite3-dev >/dev/null; mkdir -p /work && cp -r /src/. /work/ && cd /work && rm -rf build && \
 	  cmake --preset ci >/dev/null && cmake --build --preset ci && ctest --preset ci'
 
 contracts-test: ## Contract tests only (Python and TypeScript)
