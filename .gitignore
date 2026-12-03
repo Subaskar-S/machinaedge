@@ -45,3 +45,11 @@ data/
 *.log
 
 # NOTE: never ignore .kiro/ - the Kiroween rules require it in the repository.
+
+# Dashboard build output and generated files
+dashboard/.next/
+dashboard/out/
+dashboard/next-env.d.ts
+*.tsbuildinfo
+# Browser automation output (screenshots, console logs, traces)
+.playwright-mcp/

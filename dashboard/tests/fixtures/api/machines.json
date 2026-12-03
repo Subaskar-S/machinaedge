@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "gateway_id": "gateway-01",
+      "last_seen": "2026-12-04T10:00:02.000Z",
+      "link_state": "degraded",
+      "machine_id": "legacy-press-02",
+      "sample_count": 3
+    },
+    {
+      "gateway_id": "gateway-01",
+      "last_seen": "2026-12-04T10:00:05.000Z",
+      "link_state": "connected",
+      "machine_id": "machine-01",
+      "sample_count": 6
+    }
+  ],
+  "schema_version": "1.0"
+}

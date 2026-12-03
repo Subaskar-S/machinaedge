@@ -1,0 +1,15 @@
+{
+  "backend": "ok",
+  "database": {
+    "state": "ok",
+    "telemetry_rows": 9
+  },
+  "gateway": {
+    "state": "unknown"
+  },
+  "mqtt": {
+    "state": "disconnected"
+  },
+  "schema_version": "1.0",
+  "timestamp": "2026-12-04T10:00:10.000Z"
+}

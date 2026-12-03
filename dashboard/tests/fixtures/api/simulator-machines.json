@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "available_faults": [
+        "bearing_wear",
+        "overheating",
+        "pressure_loss"
+      ],
+      "machine_id": "machine-01",
+      "mode": "normal",
+      "name": "Simulated Compressor 01"
+    },
+    {
+      "available_faults": [
+        "bearing_wear",
+        "overheating"
+      ],
+      "machine_id": "legacy-press-02",
+      "mode": "normal",
+      "name": "Legacy Press 02"
+    }
+  ],
+  "schema_version": "1.0"
+}

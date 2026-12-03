@@ -200,6 +200,18 @@ Config: `.kiro/settings/mcp.json`. Each server was started by a JSON-RPC `initia
   - The end-to-end run exposed a gateway bug: the first status, sent when the broker connected, said every machine was
     `disconnected` because the first poll had not finished, and the next status came five seconds later. A change of any
     link or storage state is now published at once (a unit test fails when that is reverted).
+- Task 11 (dashboard): 146 Vitest tests, strict TypeScript and ESLint. Design plan made first, as the `frontend-design` skill
+  asks (ISA-18.2 style: colour only for abnormal values, severity also by shape). Skills read before installing:
+  `frontend-design`, `shadcn`, `web-design-guidelines` (the last is installed, its audit has not been run yet).
+  Findings:
+  - Looking at the first screenshot showed 6 "High" events per minute in normal operation. Measured: 21 false
+    "unusual reading" events in 7 minutes (z 3.0 to 3.6), because a 60-sample baseline underestimates the spread. The
+    simulator noise is bounded at 3 sigma, so the shipped z-score threshold is now 5: 0 events in 9 minutes (1102 samples), and
+    tests show 3 would raise more than 100 on 60000 samples while an 8 sigma step is still found.
+  - Responses of the real backend are exported as fixtures and parsed by Zod; a backend test compares them byte for byte, and
+    it caught Prettier rewriting them (they are now in `.prettierignore`).
+  - Charts and sparklines had a floor added on their scale after the screenshot showed 0.3 % noise filling the whole box.
+  - shadcn's template pulled in an extra `cn` npm package; replaced by a 4-line helper on `clsx` and `tailwind-merge`.
 ## Limits and corrections encountered
 
 - Supervised mode refused to write JSON Schema files with a remote `$schema` URL. Work continued in Autopilot instead of

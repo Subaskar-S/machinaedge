@@ -1,0 +1,22 @@
+{
+  "error": {
+    "code": "invalid_request",
+    "details": [
+      {
+        "field": "query.machine_id",
+        "issue": "String should match pattern '^[a-z0-9][a-z0-9-]{1,62}$'"
+      },
+      {
+        "field": "query.from",
+        "issue": "Field required"
+      },
+      {
+        "field": "query.to",
+        "issue": "Field required"
+      }
+    ],
+    "message": "the request is not valid",
+    "request_id": "sample-request"
+  },
+  "schema_version": "1.0"
+}

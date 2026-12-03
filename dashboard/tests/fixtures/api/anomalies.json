@@ -1,0 +1,42 @@
+{
+  "count": 2,
+  "items": [
+    {
+      "diagnosis": {
+        "evidence": [
+          "temperature high: 90.00 celsius"
+        ],
+        "likely_cause": "Cooling failure or overload suspected",
+        "recommended_inspection": "Check cooling airflow",
+        "rule_id": "overheating"
+      },
+      "event_id": "00000002-0000-4000-8000-000000000002",
+      "gateway_id": "gateway-01",
+      "kind": "threshold_high",
+      "machine_id": "machine-01",
+      "message": "temperature 90.00 celsius is above the critical limit 85.00",
+      "metric": "temperature",
+      "schema_version": "1.0",
+      "severity": "critical",
+      "threshold": 85.0,
+      "timestamp": "2026-12-04T10:00:04.000Z",
+      "unit": "celsius",
+      "value": 90.0
+    },
+    {
+      "event_id": "00000002-0000-4000-8000-000000000001",
+      "gateway_id": "gateway-01",
+      "kind": "threshold_high",
+      "machine_id": "machine-01",
+      "message": "temperature 90.00 celsius is above the critical limit 85.00",
+      "metric": "temperature",
+      "schema_version": "1.0",
+      "severity": "warning",
+      "threshold": 85.0,
+      "timestamp": "2026-12-04T10:00:02.000Z",
+      "unit": "celsius",
+      "value": 90.0
+    }
+  ],
+  "schema_version": "1.0"
+}

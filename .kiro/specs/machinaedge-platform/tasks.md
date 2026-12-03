@@ -132,19 +132,20 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
     - _Requirements: 9.6_
   - [x] 10.7 API tests with pytest and httpx
 
-- [ ] 11. Dashboard (Next.js)
-  - [ ] 11.1 Scaffold Next.js, Tailwind, shadcn/ui, add to pnpm workspace
+- [x] 11. Dashboard (Next.js)
+  - [x] 11.1 Scaffold Next.js, Tailwind, shadcn/ui, add to pnpm workspace
     - _Requirements: 9.1_
-  - [ ] 11.2 Overview: machine cards, live chart, connectivity panel
+  - [x] 11.2 Overview: machine cards, live chart, connectivity panel
     - _Requirements: 9.1, 9.2, 9.4_
-  - [ ] 11.3 Alerts with severity and fault inject controls
+  - [x] 11.3 Alerts with severity and fault inject controls
     - _Requirements: 9.3, 9.6_
-  - [ ] 11.4 Zod-validated data layer with error states
+  - [x] 11.4 Zod-validated data layer with error states
     - _Requirements: 9.5_
-  - [ ] 11.5 Component and data-layer tests with Vitest
+  - [x] 11.5 Component and data-layer tests with Vitest
     - _Requirements: 14.1_
 
 - [ ] 12. Digital twin replay
+  - The pure logic is done and tested (`dashboard/src/lib/replay.ts`: sampleAt, playback, downsample, range presets). The page `/replay` is still a placeholder.
   - [ ] 12.1 Range picker, slider, play and speed controls
     - _Requirements: 10.1, 10.2, 10.3_
   - [ ] 12.2 Anomaly markers on the timeline

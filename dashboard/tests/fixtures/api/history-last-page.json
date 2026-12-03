@@ -1,0 +1,250 @@
+{
+  "count": 6,
+  "from": "2026-12-04T10:00:00.000Z",
+  "items": [
+    {
+      "gateway_id": "gateway-01",
+      "machine_id": "machine-01",
+      "message_id": "00000001-0000-4000-8000-000000000001",
+      "metrics": {
+        "current": {
+          "quality": "good",
+          "unit": "ampere",
+          "value": 8.4
+        },
+        "motor_speed": {
+          "quality": "good",
+          "unit": "rpm",
+          "value": 1450.0
+        },
+        "pressure": {
+          "quality": "good",
+          "unit": "bar",
+          "value": 4.5
+        },
+        "temperature": {
+          "quality": "good",
+          "unit": "celsius",
+          "value": 60.0
+        },
+        "vibration": {
+          "quality": "good",
+          "unit": "mm/s",
+          "value": 2.1
+        },
+        "voltage": {
+          "quality": "good",
+          "unit": "volt",
+          "value": 230.0
+        }
+      },
+      "schema_version": "1.0",
+      "sequence": 0,
+      "timestamp": "2026-12-04T10:00:00.000Z"
+    },
+    {
+      "gateway_id": "gateway-01",
+      "machine_id": "machine-01",
+      "message_id": "00000001-0000-4000-8000-000000000002",
+      "metrics": {
+        "current": {
+          "quality": "good",
+          "unit": "ampere",
+          "value": 8.4
+        },
+        "motor_speed": {
+          "quality": "good",
+          "unit": "rpm",
+          "value": 1450.0
+        },
+        "pressure": {
+          "quality": "good",
+          "unit": "bar",
+          "value": 4.5
+        },
+        "temperature": {
+          "quality": "good",
+          "unit": "celsius",
+          "value": 61.0
+        },
+        "vibration": {
+          "quality": "good",
+          "unit": "mm/s",
+          "value": 2.1
+        },
+        "voltage": {
+          "quality": "good",
+          "unit": "volt",
+          "value": 230.0
+        }
+      },
+      "schema_version": "1.0",
+      "sequence": 1,
+      "timestamp": "2026-12-04T10:00:01.000Z"
+    },
+    {
+      "gateway_id": "gateway-01",
+      "machine_id": "machine-01",
+      "message_id": "00000001-0000-4000-8000-000000000003",
+      "metrics": {
+        "current": {
+          "quality": "good",
+          "unit": "ampere",
+          "value": 8.4
+        },
+        "motor_speed": {
+          "quality": "good",
+          "unit": "rpm",
+          "value": 1450.0
+        },
+        "pressure": {
+          "quality": "good",
+          "unit": "bar",
+          "value": 4.5
+        },
+        "temperature": {
+          "quality": "good",
+          "unit": "celsius",
+          "value": 62.0
+        },
+        "vibration": {
+          "quality": "good",
+          "unit": "mm/s",
+          "value": 2.1
+        },
+        "voltage": {
+          "quality": "good",
+          "unit": "volt",
+          "value": 230.0
+        }
+      },
+      "schema_version": "1.0",
+      "sequence": 2,
+      "timestamp": "2026-12-04T10:00:02.000Z"
+    },
+    {
+      "gateway_id": "gateway-01",
+      "machine_id": "machine-01",
+      "message_id": "00000001-0000-4000-8000-000000000004",
+      "metrics": {
+        "current": {
+          "quality": "good",
+          "unit": "ampere",
+          "value": 8.4
+        },
+        "motor_speed": {
+          "quality": "good",
+          "unit": "rpm",
+          "value": 1450.0
+        },
+        "pressure": {
+          "quality": "good",
+          "unit": "bar",
+          "value": 4.5
+        },
+        "temperature": {
+          "quality": "good",
+          "unit": "celsius",
+          "value": 63.0
+        },
+        "vibration": {
+          "quality": "good",
+          "unit": "mm/s",
+          "value": 2.1
+        },
+        "voltage": {
+          "quality": "good",
+          "unit": "volt",
+          "value": 230.0
+        }
+      },
+      "schema_version": "1.0",
+      "sequence": 3,
+      "timestamp": "2026-12-04T10:00:03.000Z"
+    },
+    {
+      "gateway_id": "gateway-01",
+      "machine_id": "machine-01",
+      "message_id": "00000001-0000-4000-8000-000000000005",
+      "metrics": {
+        "current": {
+          "quality": "good",
+          "unit": "ampere",
+          "value": 8.4
+        },
+        "motor_speed": {
+          "quality": "good",
+          "unit": "rpm",
+          "value": 1450.0
+        },
+        "pressure": {
+          "quality": "good",
+          "unit": "bar",
+          "value": 4.5
+        },
+        "temperature": {
+          "quality": "good",
+          "unit": "celsius",
+          "value": 64.0
+        },
+        "vibration": {
+          "quality": "good",
+          "unit": "mm/s",
+          "value": 2.1
+        },
+        "voltage": {
+          "quality": "good",
+          "unit": "volt",
+          "value": 230.0
+        }
+      },
+      "schema_version": "1.0",
+      "sequence": 4,
+      "timestamp": "2026-12-04T10:00:04.000Z"
+    },
+    {
+      "gateway_id": "gateway-01",
+      "machine_id": "machine-01",
+      "message_id": "00000001-0000-4000-8000-000000000006",
+      "metrics": {
+        "current": {
+          "quality": "good",
+          "unit": "ampere",
+          "value": 8.4
+        },
+        "motor_speed": {
+          "quality": "good",
+          "unit": "rpm",
+          "value": 1450.0
+        },
+        "pressure": {
+          "quality": "good",
+          "unit": "bar",
+          "value": 4.5
+        },
+        "temperature": {
+          "quality": "good",
+          "unit": "celsius",
+          "value": 65.0
+        },
+        "vibration": {
+          "quality": "good",
+          "unit": "mm/s",
+          "value": 2.1
+        },
+        "voltage": {
+          "quality": "good",
+          "unit": "volt",
+          "value": 230.0
+        }
+      },
+      "schema_version": "1.0",
+      "sequence": 5,
+      "timestamp": "2026-12-04T10:00:05.000Z"
+    }
+  ],
+  "machine_id": "machine-01",
+  "next_cursor": null,
+  "schema_version": "1.0",
+  "to": "2026-12-04T11:00:00.000Z"
+}

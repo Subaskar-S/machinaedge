@@ -1,0 +1,149 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/barlow-semi-condensed/400.css";
+@import "@fontsource/barlow-semi-condensed/500.css";
+@import "@fontsource/barlow-semi-condensed/600.css";
+@import "@fontsource/barlow-semi-condensed/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+/*
+ * Design language: a high-performance industrial HMI (ISA-101 / ISA-18.2).
+ * Normal operation is quiet graphite and steel. Colour is reserved for what needs attention, and
+ * severity is never carried by colour alone: every level also has its own shape (see SeverityMark).
+ */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Barlow Semi Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-ok: var(--ok);
+  --color-warning: var(--warning);
+  --color-high: var(--high);
+  --color-critical: var(--critical);
+  --color-panel: var(--panel);
+  --color-rail: var(--rail);
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+  --radius-4xl: 16px;
+}
+
+:root {
+  --radius: 0.375rem;
+  /* Graphite with a cool cast. Four steps of depth: rail, page, panel, raised. */
+  --rail: oklch(0.14 0.012 240);
+  --background: oklch(0.175 0.013 240);
+  --panel: oklch(0.205 0.014 240);
+  --card: oklch(0.205 0.014 240);
+  --card-foreground: oklch(0.93 0.008 235);
+  --popover: oklch(0.235 0.015 240);
+  --popover-foreground: oklch(0.93 0.008 235);
+  --foreground: oklch(0.93 0.008 235);
+  --primary: oklch(0.78 0.075 232);
+  --primary-foreground: oklch(0.16 0.02 240);
+  --secondary: oklch(0.27 0.016 240);
+  --secondary-foreground: oklch(0.93 0.008 235);
+  --muted: oklch(0.255 0.015 240);
+  --muted-foreground: oklch(0.7 0.02 235);
+  --accent: oklch(0.3 0.02 240);
+  --accent-foreground: oklch(0.96 0.006 235);
+  --border: oklch(0.32 0.017 240);
+  --input: oklch(0.34 0.018 240);
+  --ring: oklch(0.78 0.075 232);
+  /* ISA-18.2 priority colours. */
+  --warning: oklch(0.86 0.16 95);
+  --high: oklch(0.75 0.17 55);
+  --critical: oklch(0.66 0.22 25);
+  --destructive: var(--critical);
+  --ok: oklch(0.76 0.09 170);
+  /* One chart hue family: a trend is one signal, not a rainbow. */
+  --chart-1: oklch(0.78 0.075 232);
+  --chart-2: oklch(0.66 0.06 232);
+  --chart-3: oklch(0.55 0.05 232);
+  --chart-4: oklch(0.45 0.04 232);
+  --chart-5: oklch(0.38 0.03 232);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "tnum" 1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-semibold tracking-tight;
+  }
+}
+
+@layer utilities {
+  /* Instrument readouts: tabular numerals so a changing value never shifts the layout. */
+  .readout {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "zero" 1;
+  }
+}
+
+/* One orchestrated moment: the live indicator breathes. Nothing else animates on its own. */
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.live-dot {
+  animation: live-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}

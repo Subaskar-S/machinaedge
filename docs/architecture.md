@@ -90,6 +90,15 @@ shutdown). Each is constructed with its dependencies injected so it can be unit-
 | `WS /ws/telemetry` | Latest sample per machine and the gateway status first, then live frames |
 | `GET /openapi.json` | The API description |
 
+## Dashboard details (implemented in `dashboard/`)
+
+- Next.js 16 App Router, Tailwind 4, shadcn/ui, Recharts. It talks to the FastAPI backend only (REST and `/ws/telemetry`).
+- `lib/api.ts` parses every response with Zod; a payload that breaks the contract becomes a `ContractError` and is never
+  rendered. `lib/live-feed.ts` folds WebSocket frames into state (de-duplicates, rolling window, reconnect with back-off).
+- `lib/alerts.ts` and `lib/connectivity.ts` hold the wording and rules for abnormal values, the connectivity chain and the
+  notices. The dashboard has no thresholds of its own: it only reads the limits that arrive inside anomaly events.
+- `lib/replay.ts` is the pure logic of the replay view (which sample was current at a moment, playback, range presets).
+
 ## Ports
 
 | Service | Port | Exposure |

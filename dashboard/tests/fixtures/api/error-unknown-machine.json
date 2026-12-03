@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "unknown_machine",
+    "message": "no samples for machine 'machine-99'",
+    "request_id": "sample-request"
+  },
+  "schema_version": "1.0"
+}

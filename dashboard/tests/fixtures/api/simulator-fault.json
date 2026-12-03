@@ -1,0 +1,10 @@
+{
+  "available_faults": [
+    "bearing_wear",
+    "overheating",
+    "pressure_loss"
+  ],
+  "machine_id": "machine-01",
+  "mode": "bearing_wear",
+  "name": "Simulated Compressor 01"
+}
