@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - name: Install system packages
-        run: sudo apt-get update && sudo apt-get install -y ninja-build cmake libgtest-dev nlohmann-json3-dev
+        run: sudo apt-get update && sudo apt-get install -y ninja-build cmake pkg-config libgtest-dev nlohmann-json3-dev libmodbus-dev
       - run: uv sync --frozen
       - run: make cpp-format-check
       - name: Build and test (warnings are errors)
@@ -26,6 +26,10 @@ jobs:
       - name: Sanitizers
         run: make cpp-asan
       - run: make cpp-tidy
+      - name: Integration (C++ client against the Python simulator)
+        env:
+          MACHINAEDGE_PROBE_BIN: ${{ github.workspace }}/build/ci/edge/machinaedge_probe
+        run: uv run --frozen pytest -m integration tests/integration
 
   python:
     runs-on: ubuntu-24.04

@@ -1,16 +1,27 @@
 find_package(nlohmann_json 3.9 CONFIG REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(LIBMODBUS REQUIRED IMPORTED_TARGET libmodbus)
 
 add_library(machinaedge_core STATIC
     src/address.cpp
+    src/backoff.cpp
     src/build_info.cpp
+    src/libmodbus_transport.cpp
     src/machine_config.cpp
     src/metric.cpp
-    src/register_codec.cpp)
+    src/modbus_transport.cpp
+    src/poller.cpp
+    src/register_codec.cpp
+    src/time_format.cpp)
 target_include_directories(machinaedge_core PUBLIC include)
 target_compile_features(machinaedge_core PUBLIC cxx_std_20)
 target_compile_definitions(machinaedge_core PRIVATE MACHINAEDGE_VERSION="${PROJECT_VERSION}")
-target_link_libraries(machinaedge_core PUBLIC nlohmann_json::nlohmann_json)
+target_link_libraries(machinaedge_core PUBLIC nlohmann_json::nlohmann_json PkgConfig::LIBMODBUS)
 machinaedge_configure_target(machinaedge_core)
+
+add_executable(machinaedge_probe src/probe_main.cpp)
+target_link_libraries(machinaedge_probe PRIVATE machinaedge_core)
+machinaedge_configure_target(machinaedge_probe)
 
 add_executable(machinaedge_gateway src/main.cpp)
 target_link_libraries(machinaedge_gateway PRIVATE machinaedge_core)

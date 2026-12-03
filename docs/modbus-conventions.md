@@ -75,11 +75,27 @@ Optional environment override: `MACHINAEDGE_MODBUS_HOST` replaces `connection.ho
 |---|---|---|---|
 | Connect and response timeout | `timeout_ms` | 100-60000 | required |
 | Poll interval | `poll_interval_ms` | 100-60000 | required |
-| Retries per poll | `max_retries` | 0-100 | 3 |
+| Failed polls tolerated before `disconnected` | `max_retries` | 0-100 | 3 |
 | Retry backoff (exponential, capped at 30 s) | `retry_backoff_ms` | 100-60000 | 500 |
 
 Every socket operation uses a timeout. No call may block the polling thread indefinitely.
 Contiguous registers are read in one request (at most 125 registers per request).
+
+## Link state and retry schedule (implemented in `Poller`)
+
+| Consecutive failed polls | State |
+|---|---|
+| none yet, never succeeded | `disconnected` |
+| after a success | `connected` |
+| 1 to `max_retries` | `degraded` |
+| more than `max_retries` | `disconnected` |
+
+With `max_retries: 0` the first failure disconnects. The next poll happens after `poll_interval_ms` while healthy and
+after `retry_backoff_ms * 2^(failures-1)`, capped at 30 s, while failing. One success resets everything. Only stream
+errors (timeout, reset, protocol, I/O) drop the TCP connection; a Modbus exception keeps it.
+
+A float32 value that is NaN or infinite cannot be reported as a number, so the whole poll produces no sample
+(`invalid_data`) and counts as a failure. It is never replaced by a default.
 
 ## Invalid data handling
 

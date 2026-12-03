@@ -45,15 +45,15 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
   - [x] 3.7 Test that every `contracts/examples/valid/machine-config.*.json` loads and every invalid one is rejected
     - _Requirements: 3.1, 3.2_
 
-- [ ] 4. Modbus polling (C++)
-  - [ ] 4.1 `IModbusTransport` and libmodbus implementation with connect and response timeouts
+- [x] 4. Modbus polling (C++)
+  - [x] 4.1 `IModbusTransport` and libmodbus implementation with connect and response timeouts
     - Read-only: only function codes 3 and 4 exist in the interface
     - _Requirements: 2.1, 2.3, 2.6_
-  - [ ] 4.2 `poller` producing samples with quality flags; failures produce no sample
+  - [x] 4.2 `poller` producing samples with quality flags; failures produce no sample
     - _Requirements: 2.1, 2.4, 2.5_
-  - [ ] 4.3 Exponential backoff capped at 30 s, tested with a fake clock and failing transport
+  - [x] 4.3 Exponential backoff capped at 30 s, tested with a fake clock and failing transport
     - _Requirements: 2.3_
-  - [ ] 4.4 Integration test against the real simulator process
+  - [x] 4.4 Integration test against the real simulator process
     - _Requirements: 2.1_
 
 - [ ] 5. Local storage (C++)

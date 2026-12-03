@@ -7,8 +7,8 @@ Modbus TCP machines, detects anomalies locally, stores everything in SQLite and 
 MQTT whenever a connection exists. Kiroween 2026, category: Resurrection.
 
 **Status: in development.** Done and tested: engineering foundation, data contracts, two-machine Modbus simulator with
-fault injection, C++ register codec, address conversion and machine config loader. In progress: Modbus polling,
-SQLite storage, anomaly detection, MQTT outbox, backend, dashboard.
+fault injection, C++ register codec, address conversion, machine config loader and Modbus TCP polling (libmodbus, tested
+against the real simulator). In progress: SQLite storage, anomaly detection, MQTT outbox, backend, dashboard.
 
 ## Documentation
 

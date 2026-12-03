@@ -7,7 +7,7 @@ UV          := uv run --frozen
 # CMake's compiler wrapper adds the macOS SDK implicitly; clang-tidy needs it spelled out.
 TIDY_EXTRA  := $(shell [ "$$(uname)" = Darwin ] && echo "--extra-arg=-isysroot$$(xcrun --show-sdk-path)")
 
-.PHONY: help bootstrap check fix sim-run \
+.PHONY: help bootstrap check fix sim-run integration-test \
         cpp-configure cpp-build cpp-test cpp-asan cpp-format cpp-format-check cpp-tidy \
         py-lint py-format-check py-types py-test \
         ts-install ts-format-check ts-lint ts-types ts-test \
@@ -22,7 +22,7 @@ bootstrap: ## Install all local tooling (Python venv, pnpm packages, git hooks)
 	$(UV) pre-commit install --hook-type pre-commit --hook-type commit-msg
 
 check: cpp-format-check cpp-build cpp-test cpp-asan cpp-tidy \
-       py-lint py-format-check py-types py-test \
+       py-lint py-format-check py-types py-test integration-test \
        ts-format-check ts-lint ts-types ts-test ## Run every quality gate
 
 fix: cpp-format ## Apply automatic formatting
@@ -70,6 +70,9 @@ py-types: ## mypy (strict)
 
 py-test: ## pytest (unit + contract tests)
 	$(UV) pytest -m "not integration"
+
+integration-test: cpp-build ## Real C++ client against the real Python simulator (no mocks)
+	$(UV) pytest -m integration tests/integration
 
 contracts-test: ## Contract tests only (Python and TypeScript)
 	$(UV) pytest tests/contracts

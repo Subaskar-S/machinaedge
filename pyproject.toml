@@ -53,7 +53,7 @@ python_version = "3.12"
 strict = true
 # Add "simulator", "backend", "ai" here when each contains Python code.
 files = ["tests", "simulator"]
-mypy_path = ["simulator", "backend", "ai"]
+mypy_path = ["simulator", "backend", "ai", "tests/integration"]
 explicit_package_bases = true
 exclude = ["node_modules", "build", "\\.venv"]
 
@@ -62,7 +62,7 @@ testpaths = ["tests", "simulator/tests", "backend/tests", "ai/tests"]
 addopts = "-ra --strict-markers --import-mode=importlib"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-pythonpath = ["simulator", "backend", "ai"]
+pythonpath = ["simulator", "backend", "ai", "tests/integration"]
 markers = [
   "integration: needs the Docker Compose stack to be running",
 ]

@@ -122,6 +122,22 @@ Config: `.kiro/settings/mcp.json`. Each server was started by a JSON-RPC `initia
   complexity 34 to 54 were split, `noexcept` functions that could throw, unnamed constants). Three checks that only add
   noise were disabled in `.clang-tidy` with a reason, and test code uses a relaxed `edge/tests/.clang-tidy`.
 
+- Task 4 (Modbus polling): 94 C++ tests plus 5 integration tests that run the C++ `machinaedge_probe` binary against the
+  real Python simulator process. Before writing the transport, a throwaway C++ experiment measured libmodbus behaviour:
+  connect timeout honoured (511 ms for a 500 ms limit against a blackhole address), response timeout honoured (402 ms
+  for 400 ms), and an unresolvable host name is reported as ECONNREFUSED, which the error message now explains.
+- A scripted in-process fake Modbus server (real sockets) reproduces exception responses, truncated frames, silence,
+  dropped connections, garbage and wrong transaction ids, so every error class is tested deterministically.
+- Mutation check found a weak test. Of 8 injected bugs, 7 failed a test; "merge ignores the 125-register limit" passed
+  everything because my test spaced registers 25 apart and never produced a long run. The cause was a design flaw:
+  the planning logic could not be tested because only six metrics exist. It was extracted into a pure function
+  (`plan_reads`) with exact boundary tests (125 vs 126 words) and a randomised property P12. All 5 follow-up mutations
+  on the planner fail a test.
+- Safety guard test: reads the source tree and fails if any `modbus_write_*` function is referenced (requirement 2.6),
+  and asserts the transport enum has exactly the two read function codes.
+- Test-reliability: one test asserted a connection count before the server thread had counted it (race). Fixed with a
+  bounded wait; the suite then ran 5 times in a row with no failure.
+
 ## Limits and corrections encountered
 
 - Supervised mode refused to write JSON Schema files with a remote `$schema` URL. Work continued in Autopilot instead of

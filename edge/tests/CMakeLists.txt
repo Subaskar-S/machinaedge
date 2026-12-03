@@ -11,9 +11,14 @@ include(GoogleTest)
 
 add_executable(machinaedge_core_tests
     test_address.cpp
+    test_backoff.cpp
     test_build_info.cpp
+    test_libmodbus_transport.cpp
     test_machine_config.cpp
-    test_register_codec.cpp)
+    test_poller.cpp
+    test_register_codec.cpp
+    test_source_guards.cpp
+    test_time_format.cpp)
 target_link_libraries(machinaedge_core_tests PRIVATE machinaedge_core GTest::gtest_main)
 # Tests read shared contract files (examples, golden vectors, shipped configs) from the repository.
 target_compile_definitions(machinaedge_core_tests PRIVATE
