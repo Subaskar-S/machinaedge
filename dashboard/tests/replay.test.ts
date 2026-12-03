@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   PRESET_LABEL,
+  adjacentEvent,
   advance,
+  clusterFlags,
   flagsFor,
   startPosition,
   clamp,
@@ -190,5 +192,49 @@ describe("flagsFor and startPosition", () => {
 
   it("starts at the beginning of a range without events", () => {
     expect(startPosition(range, [])).toBe(range.from);
+  });
+});
+
+describe("adjacentEvent", () => {
+  const events = [
+    anomaly({ severity: "high", timestamp: iso(10) }),
+    anomaly({ severity: "high", timestamp: iso(20) }),
+  ];
+  it("finds the closest event on each side and nothing past the ends", () => {
+    expect(adjacentEvent(events, at(15), -1)).toBe(at(10));
+    expect(adjacentEvent(events, at(15), 1)).toBe(at(20));
+    expect(adjacentEvent(events, at(10), -1)).toBeUndefined();
+    expect(adjacentEvent(events, at(20), 1)).toBeUndefined();
+  });
+});
+
+describe("clusterFlags", () => {
+  const flag = (id: string, percent: number, severity: "warning" | "high" | "critical") => ({
+    id,
+    t: percent,
+    percent,
+    severity,
+    label: id,
+  });
+
+  it("merges close flags, keeps the worst severity and the first position", () => {
+    const clusters = clusterFlags(
+      [
+        flag("a", 10, "high"),
+        flag("b", 10.5, "critical"),
+        flag("c", 11, "warning"),
+        flag("d", 60, "high"),
+      ],
+      3,
+    );
+    expect(clusters.map((c) => [c.id, c.count, c.severity])).toEqual([
+      ["a", 3, "critical"],
+      ["d", 1, "high"],
+    ]);
+  });
+
+  it("keeps flags that are far enough apart", () => {
+    expect(clusterFlags([flag("a", 10, "high"), flag("b", 20, "high")], 3)).toHaveLength(2);
+    expect(clusterFlags([], 3)).toEqual([]);
   });
 });

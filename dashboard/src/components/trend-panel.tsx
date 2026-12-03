@@ -103,7 +103,7 @@ export function TrendPanel({
         <div className="flex flex-wrap items-center gap-3 pt-2">
           {machineIds.length > 0 && machineId !== undefined ? (
             <Tabs value={machineId} onValueChange={setSelected}>
-              <TabsList aria-label="Machine">
+              <TabsList aria-label="Machine" className="max-w-full flex-wrap h-auto">
                 {machineIds.map((id) => (
                   <TabsTrigger key={id} value={id}>
                     {titleCase(id)}
@@ -116,6 +116,7 @@ export function TrendPanel({
             type="single"
             variant="outline"
             size="sm"
+            className="max-w-full flex-wrap"
             value={metric}
             onValueChange={(value) => {
               if (value !== "") setMetric(value as MetricName);

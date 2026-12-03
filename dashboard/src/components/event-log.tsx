@@ -77,9 +77,13 @@ export function EventRow({ event }: { event: AnomalyEvent }) {
 export function EventLog({
   events,
   className,
+  emptyText = "No anomalies. Every monitored value is within its limits.",
+  description = "Detected on the gateway, newest first",
 }: {
   events: readonly AnomalyEvent[];
   className?: string;
+  emptyText?: string;
+  description?: string;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const shown = filter === "all" ? events : events.filter((event) => event.severity === filter);
@@ -87,7 +91,7 @@ export function EventLog({
     <Card className={cn("flex min-h-0 flex-col", className)}>
       <CardHeader>
         <CardTitle className="text-xl">Events</CardTitle>
-        <CardDescription>Detected on the gateway, newest first</CardDescription>
+        <CardDescription>{description}</CardDescription>
         <div className="pt-2">
           <ToggleGroup
             type="single"
@@ -110,9 +114,7 @@ export function EventLog({
       <CardContent className="min-h-0 flex-1">
         {shown.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground" data-empty="events">
-            {events.length === 0
-              ? "No anomalies. Every monitored value is within its limits."
-              : "No events at this severity."}
+            {events.length === 0 ? emptyText : "No events at this severity."}
           </p>
         ) : (
           <ScrollArea className="h-[min(34rem,60vh)] pr-3">

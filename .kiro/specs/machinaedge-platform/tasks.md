@@ -144,13 +144,14 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
   - [x] 11.5 Component and data-layer tests with Vitest
     - _Requirements: 14.1_
 
-- [ ] 12. Digital twin replay
-  - The pure logic is done and tested (`dashboard/src/lib/replay.ts`: sampleAt, playback, downsample, range presets). The page `/replay` is still a placeholder.
-  - [ ] 12.1 Range picker, slider, play and speed controls
+- [x] 12. Digital twin replay
+  - Done: logic in `dashboard/src/lib/replay.ts`, page in `components/replay-view.tsx`, data in `hooks/use-replay-data.ts`. Unit and view tests pass.
+  - [x] 12.1 Range picker, slider, play and speed controls
     - _Requirements: 10.1, 10.2, 10.3_
-  - [ ] 12.2 Anomaly markers on the timeline
+  - [x] 12.2 Anomaly markers on the timeline
     - _Requirements: 10.4_
-  - [ ] 12.3 Playwright test of the replay scenario with the `dashboard-e2e` agent
+  - [x] 12.3 Playwright test of the replay scenario with the `dashboard-e2e` agent
+    - Driven twice in a real browser by the agent (desktop and 390 px, flags, play, speed, presets, keyboard). Screenshots in `docs/screenshots/`. Not yet a committed automated test: that is task 13.4.
     - _Requirements: 10.2_
 
 - [ ] 13. Docker Compose and integration tests

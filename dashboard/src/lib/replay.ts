@@ -235,3 +235,56 @@ export function startPosition(range: TimeRange, events: readonly AnomalyEvent[])
   const last = times.length > 0 ? Math.max(...times) : undefined;
   return last === undefined ? range.from : clamp(last - AROUND_EVENT_BEFORE, range.from, range.to);
 }
+
+/** Time of the closest event before (`-1`) or after (`1`) `position`, if there is one. */
+export function adjacentEvent(
+  events: readonly AnomalyEvent[],
+  position: number,
+  direction: -1 | 1,
+): number | undefined {
+  const times = events.map((event) => Date.parse(event.timestamp));
+  const candidates = times.filter((t) => (direction === 1 ? t > position : t < position));
+  if (candidates.length === 0) return undefined;
+  return direction === 1 ? Math.min(...candidates) : Math.max(...candidates);
+}
+
+export interface FlagCluster {
+  readonly id: string;
+  /** Time of the first event of the cluster: where a click jumps to. */
+  readonly t: number;
+  readonly percent: number;
+  readonly severity: AnomalyEvent["severity"];
+  readonly count: number;
+  readonly label: string;
+}
+
+const SEVERITY_RANK: Record<AnomalyEvent["severity"], number> = {
+  warning: 0,
+  high: 1,
+  critical: 2,
+};
+
+/**
+ * Merges flags that are closer than `minGapPercent` of the range into one, so that buttons never
+ * overlap. The cluster takes the worst severity and the position of its first flag.
+ */
+export function clusterFlags(flags: readonly Flag[], minGapPercent: number): FlagCluster[] {
+  const clusters: FlagCluster[] = [];
+  for (const flag of flags) {
+    const last = clusters.at(-1);
+    if (last !== undefined && flag.percent - last.percent < minGapPercent) {
+      clusters[clusters.length - 1] = {
+        ...last,
+        count: last.count + 1,
+        severity:
+          SEVERITY_RANK[flag.severity] > SEVERITY_RANK[last.severity]
+            ? flag.severity
+            : last.severity,
+        label: `${last.count + 1} events, first: ${last.label.replace(/^\d+ events, first: /, "")}`,
+      };
+    } else {
+      clusters.push({ ...flag, count: 1 });
+    }
+  }
+  return clusters;
+}

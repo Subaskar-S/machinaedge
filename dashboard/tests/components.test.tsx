@@ -280,3 +280,26 @@ describe("trend helpers", () => {
     ).toEqual(["warning", "critical"]);
   });
 });
+
+describe("deriveIncidents", () => {
+  it("lists only machines that are abnormal and carries the newest diagnosis", async () => {
+    const { deriveIncidents } = await import("@/components/incident-banner");
+    const diagnosis = {
+      rule_id: "bearing_wear",
+      likely_cause: "Motor bearing wear suspected",
+      recommended_inspection: "Inspect bearings",
+      evidence: ["vibration high"],
+    };
+    const events = [
+      anomaly({ severity: "critical", machine_id: "machine-01", diagnosis }),
+      anomaly({ severity: "warning", machine_id: "machine-01" }),
+    ];
+    const incidents = deriveIncidents(
+      { "machine-01": { temperature: "critical" }, "legacy-press-02": {} },
+      events,
+    );
+    expect(incidents).toHaveLength(1);
+    expect(incidents[0]).toMatchObject({ machineId: "machine-01", severity: "critical" });
+    expect(incidents[0]?.diagnosis?.likely_cause).toBe("Motor bearing wear suspected");
+  });
+});

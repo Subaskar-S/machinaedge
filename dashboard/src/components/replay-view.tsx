@@ -1,7 +1,7 @@
 "use client";
 
-import { Pause, Play, RotateCcw } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useReplayData, type ReplayData } from "@/hooks/use-replay-data";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,9 @@ import {
   PRESET_LABEL,
   SPEEDS,
   TICK_MS,
+  adjacentEvent,
   advance,
+  clusterFlags,
   clamp,
   countUpTo,
   downsample,
@@ -48,6 +50,9 @@ const PRESETS: readonly RangePreset[] = ["event", "5m", "15m", "1h", "6h"];
 /** A machine that has not reported for this many sample intervals counts as disconnected. */
 const GAP_INTERVALS = 3;
 const SPARKLINE_POINTS = 60;
+/** Flags closer than this many pixels are merged into one button, so none overlap. */
+const FLAG_PIXELS = 44;
+const FALLBACK_WIDTH = 1000;
 
 type Ready = Extract<ReplayData, { status: "ready" }>;
 
@@ -72,29 +77,53 @@ function Scrubber({
 }) {
   const { from, to } = data.range;
   const flags = useMemo(() => flagsFor(data.events, from, to), [data.events, from, to]);
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(FALLBACK_WIDTH);
+  useEffect(() => {
+    const element = ref.current;
+    if (element === null || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      setWidth(element.clientWidth || FALLBACK_WIDTH);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  const clusters = useMemo(
+    () => clusterFlags(flags, (FLAG_PIXELS / Math.max(width, 1)) * 100),
+    [flags, width],
+  );
   return (
     <div role="group" aria-label="Replay position" className="flex flex-col gap-1">
-      <div className="relative h-6" data-flags={flags.length}>
-        {flags.map((flag) => (
+      <div ref={ref} className="relative h-7" data-flags={flags.length}>
+        {clusters.map((cluster) => (
           <button
-            key={flag.id}
+            key={cluster.id}
             type="button"
-            title={`${formatClock(flag.t)} ${flag.label}`}
-            aria-label={`Jump to ${flag.severity} event at ${formatClock(flag.t)}`}
+            title={`${formatClock(cluster.t)} ${cluster.label}`}
+            aria-label={
+              cluster.count > 1
+                ? `Jump to the first of ${cluster.count} events at ${formatClock(cluster.t)}, worst ${cluster.severity}`
+                : `Jump to ${cluster.severity} event at ${formatClock(cluster.t)}`
+            }
             onClick={() => {
-              onSeek(flag.t);
+              onSeek(cluster.t);
             }}
-            style={{ left: `${flag.percent}%` }}
+            style={{ left: `${cluster.percent}%` }}
             className={cn(
-              "absolute top-0 -translate-x-1/2 rounded-sm p-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
-              SEVERITY_TEXT[flag.severity],
+              "absolute top-0 flex h-7 min-w-7 -translate-x-1/2 items-center justify-center gap-1 rounded-sm border border-border bg-card px-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+              SEVERITY_TEXT[cluster.severity],
             )}
           >
-            <SeverityMark severity={flag.severity} decorative />
+            <SeverityMark severity={cluster.severity} decorative />
+            {cluster.count > 1 ? <span className="readout text-xs">{cluster.count}</span> : null}
           </button>
         ))}
       </div>
       <Slider
+        thumbLabel="Replay position"
+        valueText={(value) => `${formatClock(value)}, ${formatRemaining(value, to)} from the end`}
         min={from}
         max={to}
         step={step}
@@ -158,7 +187,7 @@ function TrendAtPosition({
         <div className="flex flex-wrap items-center gap-3 pt-2">
           {machineId === undefined ? null : (
             <Tabs value={machineId} onValueChange={setMachine}>
-              <TabsList aria-label="Machine">
+              <TabsList aria-label="Machine" className="h-auto max-w-full flex-wrap">
                 {machineIds.map((id) => (
                   <TabsTrigger key={id} value={id}>
                     {titleCase(id)}
@@ -171,6 +200,7 @@ function TrendAtPosition({
             type="single"
             variant="outline"
             size="sm"
+            className="max-w-full flex-wrap"
             value={metric}
             onValueChange={(value) => {
               if (value !== "") setChosen(value as MetricName);
@@ -210,7 +240,15 @@ function TrendAtPosition({
 /** The player. Mounted again (key) for every loaded range, so its position starts fresh. */
 function ReplayStage({ data, machineIds }: { data: Ready; machineIds: readonly string[] }) {
   const { from, to } = data.range;
-  const [position, setPosition] = useState(() => startPosition(data.range, data.events));
+  const [position, setPosition] = useState(() => {
+    const wanted = startPosition(data.range, data.events);
+    const firsts = Object.values(data.samples).map((list) => list[0]);
+    const earliest = Math.min(...firsts.filter((s) => s !== undefined).map(timeOf));
+    // Never open on a moment before anything was recorded: that view would be empty.
+    return Number.isFinite(earliest)
+      ? clamp(Math.max(wanted, earliest), data.range.from, data.range.to)
+      : wanted;
+  });
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(5);
 
@@ -238,6 +276,8 @@ function ReplayStage({ data, machineIds }: { data: Ready; machineIds: readonly s
     setPosition(clamp(t, from, to));
   };
   const atEnd = position >= to;
+  const previous = adjacentEvent(data.events, position, -1);
+  const next = adjacentEvent(data.events, position, 1);
   const happened = useMemo(() => eventsUpTo(data.events, position), [data.events, position]);
 
   const total = Object.values(data.samples).reduce((sum, list) => sum + list.length, 0);
@@ -283,6 +323,30 @@ function ReplayStage({ data, machineIds }: { data: Ready; machineIds: readonly s
               )}
               {playing ? "Pause" : atEnd ? "Replay" : "Play"}
             </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={previous === undefined}
+              onClick={() => {
+                if (previous !== undefined) seek(previous);
+              }}
+            >
+              <ChevronLeft aria-hidden />
+              Previous event
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={next === undefined}
+              onClick={() => {
+                if (next !== undefined) seek(next);
+              }}
+            >
+              Next event
+              <ChevronRight aria-hidden />
+            </Button>
             <ToggleGroup
               type="single"
               variant="outline"
@@ -300,7 +364,7 @@ function ReplayStage({ data, machineIds }: { data: Ready; machineIds: readonly s
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
-            <span className="readout ml-auto text-sm text-muted-foreground" data-replay-clock>
+            <span className="readout ml-auto text-lg font-medium text-foreground" data-replay-clock>
               {formatClock(position)} · {formatRemaining(position, to)}
             </span>
           </div>
@@ -335,7 +399,12 @@ function ReplayStage({ data, machineIds }: { data: Ready; machineIds: readonly s
             events={happened}
           />
         </div>
-        <EventLog events={happened} className="xl:sticky xl:top-20 xl:self-start" />
+        <EventLog
+          events={happened}
+          className="xl:sticky xl:top-20 xl:self-start"
+          description="Recorded up to the replay position, newest first"
+          emptyText="Nothing was recorded up to this moment."
+        />
       </div>
     </div>
   );
@@ -364,7 +433,7 @@ export function ReplayView() {
             if (value !== "") setPreset(value as RangePreset);
           }}
           aria-label="Time range"
-          className="ml-auto"
+          className="max-w-full flex-wrap sm:ml-auto"
         >
           {PRESETS.map((option) => (
             <ToggleGroupItem key={option} value={option}>
