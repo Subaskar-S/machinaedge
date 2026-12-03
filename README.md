@@ -6,8 +6,9 @@ MachinaEdge is an open-source, offline-first industrial edge platform. A C++20 g
 Modbus TCP machines, detects anomalies locally, stores everything in SQLite and forwards it over
 MQTT whenever a connection exists. Kiroween 2026, category: Resurrection.
 
-**Status: foundation phase.** Engineering standards, data contracts and the build system are in
-place. The simulator, gateway, backend and dashboard are not implemented yet.
+**Status: in development.** Done and tested: engineering foundation, data contracts, two-machine Modbus simulator with
+fault injection, C++ register codec, address conversion and machine config loader. In progress: Modbus polling,
+SQLite storage, anomaly detection, MQTT outbox, backend, dashboard.
 
 ## Documentation
 

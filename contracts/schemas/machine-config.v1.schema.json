@@ -71,7 +71,7 @@
       }
     },
     "address_convention": {
-      "description": "How register 'address' values below are written. pdu = zero-based Modbus PDU address as sent on the wire. modicon_4xxxx = human-readable 4xxxx / 4xxxxx holding-register reference as printed in manuals (40001 means PDU address 0).",
+      "description": "How register 'address' values below are written. pdu = zero-based Modbus PDU address as sent on the wire. modicon_4xxxx = human-readable 4xxxx / 4xxxxx holding-register reference as printed in manuals (40001 means PDU address 0). modicon_4xxxx refers to holding registers, so function_code must be 3; use pdu for input registers.",
       "enum": ["pdu", "modicon_4xxxx"]
     },
     "registers": {
@@ -128,8 +128,154 @@
           "valid_max": {
             "type": "number"
           }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "temperature"
+                }
+              },
+              "required": ["name"]
+            },
+            "then": {
+              "properties": {
+                "unit": {
+                  "const": "celsius"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "vibration"
+                }
+              },
+              "required": ["name"]
+            },
+            "then": {
+              "properties": {
+                "unit": {
+                  "const": "mm/s"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "pressure"
+                }
+              },
+              "required": ["name"]
+            },
+            "then": {
+              "properties": {
+                "unit": {
+                  "const": "bar"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "motor_speed"
+                }
+              },
+              "required": ["name"]
+            },
+            "then": {
+              "properties": {
+                "unit": {
+                  "const": "rpm"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "current"
+                }
+              },
+              "required": ["name"]
+            },
+            "then": {
+              "properties": {
+                "unit": {
+                  "const": "ampere"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "voltage"
+                }
+              },
+              "required": ["name"]
+            },
+            "then": {
+              "properties": {
+                "unit": {
+                  "const": "volt"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "temperature"
+              }
+            },
+            "required": ["name"]
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "vibration"
+              }
+            },
+            "required": ["name"]
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "pressure"
+              }
+            },
+            "required": ["name"]
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "motor_speed"
+              }
+            },
+            "required": ["name"]
+          }
         }
-      }
+      ]
     },
     "thresholds": {
       "description": "Static limits per metric, evaluated locally on the gateway.",
@@ -253,5 +399,65 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "address_convention": {
+            "const": "pdu"
+          }
+        },
+        "required": ["address_convention"]
+      },
+      "then": {
+        "properties": {
+          "registers": {
+            "items": {
+              "properties": {
+                "address": {
+                  "maximum": 65535
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "address_convention": {
+            "const": "modicon_4xxxx"
+          }
+        },
+        "required": ["address_convention"]
+      },
+      "then": {
+        "properties": {
+          "registers": {
+            "items": {
+              "properties": {
+                "function_code": {
+                  "const": 3
+                },
+                "address": {
+                  "anyOf": [
+                    {
+                      "minimum": 40001,
+                      "maximum": 49999
+                    },
+                    {
+                      "minimum": 400001,
+                      "maximum": 465536
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

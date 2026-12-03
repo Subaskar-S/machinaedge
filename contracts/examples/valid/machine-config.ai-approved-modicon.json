@@ -28,6 +28,23 @@
       "word_order": "little",
       "scale": 1,
       "unit": "bar"
+    },
+    {
+      "name": "vibration",
+      "address": 40005,
+      "function_code": 3,
+      "data_type": "float32",
+      "word_order": "little",
+      "scale": 1,
+      "unit": "mm/s"
+    },
+    {
+      "name": "motor_speed",
+      "address": 40007,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 1,
+      "unit": "rpm"
     }
   ],
   "provenance": {

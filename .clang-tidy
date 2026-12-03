@@ -10,6 +10,8 @@ Checks: >
   cppcoreguidelines-*,
   -modernize-use-trailing-return-type,
   -portability-avoid-pragma-once,
+  -performance-enum-size,
+  -modernize-use-designated-initializers,
   -cppcoreguidelines-avoid-magic-numbers,
   -cppcoreguidelines-non-private-member-variables-in-classes,
   -readability-identifier-length,

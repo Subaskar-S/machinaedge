@@ -67,7 +67,12 @@ EXPECTED_REASON = {
     "connectivity-status.bad-state.json": "'online' is not one of",
     "error-response.missing-code.json": "'code' is a required property",
     "machine-config.ai-unapproved.json": "'approved_by' is a required property",
+    "machine-config.missing-core-metric.json": "does not contain items matching",
+    "machine-config.modicon-address-out-of-range.json": "is not valid under any of",
+    "machine-config.modicon-input-registers.json": "3 was expected",
+    "machine-config.pdu-address-too-large.json": "is greater than the maximum of 65535",
     "machine-config.single-condition-rule.json": "is too short",
+    "machine-config.unit-mismatch.json": "'celsius' was expected",
     "machine-config.write-function-code.json": "6 is not one of [3, 4]",
     "machine-config.zero-scale.json": "should not be valid under",
     "telemetry.missing-metric.json": "'motor_speed' is a required property",
@@ -85,6 +90,21 @@ def test_every_invalid_example_declares_its_expected_reason() -> None:
 def test_invalid_example_fails_for_the_intended_reason(example: Path) -> None:
     messages = [e.message for e in _validator_for(example).iter_errors(_load(example))]
     assert any(EXPECTED_REASON[example.name] in m for m in messages), messages
+
+
+CONFIG_DIR = ROOT / "config" / "machines"
+SHIPPED_CONFIGS = sorted(CONFIG_DIR.glob("*.json"))
+
+
+def test_shipped_machine_configs_exist() -> None:
+    assert len(SHIPPED_CONFIGS) >= 2
+
+
+@pytest.mark.parametrize("config", SHIPPED_CONFIGS, ids=lambda p: p.name)
+def test_shipped_machine_config_matches_schema(config: Path) -> None:
+    schema = _load(SCHEMA_DIR / "machine-config.v1.schema.json")
+    validator = Draft202012Validator(schema, registry=_registry(), format_checker=FormatChecker())
+    assert [e.message for e in validator.iter_errors(_load(config))] == []
 
 
 def test_every_schema_has_a_valid_example() -> None:

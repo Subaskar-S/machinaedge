@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.0",
+  "machine_id": "machine-01",
+  "name": "Simulated Compressor 01",
+  "connection": {
+    "host": "simulator",
+    "port": 5020,
+    "unit_id": 1,
+    "timeout_ms": 1000,
+    "poll_interval_ms": 1000,
+    "max_retries": 3,
+    "retry_backoff_ms": 500
+  },
+  "address_convention": "pdu",
+  "registers": [
+    {
+      "name": "temperature",
+      "address": 0,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 0.1,
+      "unit": "celsius",
+      "valid_min": -20,
+      "valid_max": 150
+    },
+    {
+      "name": "vibration",
+      "address": 1,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 0.01,
+      "unit": "mm/s",
+      "valid_min": 0,
+      "valid_max": 50
+    },
+    {
+      "name": "pressure",
+      "address": 2,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 0.01,
+      "unit": "bar",
+      "valid_min": 0,
+      "valid_max": 20
+    },
+    {
+      "name": "motor_speed",
+      "address": 3,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 1,
+      "unit": "rpm",
+      "valid_min": 0,
+      "valid_max": 4000
+    },
+    {
+      "name": "current",
+      "address": 4,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 0.1,
+      "unit": "ampere",
+      "valid_min": 0,
+      "valid_max": 100
+    },
+    {
+      "name": "voltage",
+      "address": 5,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 0.1,
+      "unit": "volt",
+      "valid_min": 0,
+      "valid_max": 300
+    }
+  ],
+  "thresholds": {
+    "temperature": {
+      "warning_high": 75,
+      "critical_high": 85
+    },
+    "vibration": {
+      "warning_high": 5,
+      "critical_high": 8
+    },
+    "pressure": {
+      "warning_low": 3.5,
+      "critical_low": 3.0
+    },
+    "motor_speed": {
+      "warning_low": 1300,
+      "critical_low": 1100
+    },
+    "current": {
+      "warning_high": 10,
+      "critical_high": 12
+    }
+  },
+  "anomaly": {
+    "window_size": 60,
+    "z_score_threshold": 3.0
+  },
+  "diagnosis_rules": [
+    {
+      "id": "bearing_wear",
+      "likely_cause": "Motor bearing wear suspected",
+      "recommended_inspection": "Inspect motor bearings and lubrication; check shaft alignment",
+      "window_seconds": 30,
+      "conditions": [
+        {
+          "metric": "vibration",
+          "direction": "high"
+        },
+        {
+          "metric": "temperature",
+          "direction": "high"
+        },
+        {
+          "metric": "motor_speed",
+          "direction": "low"
+        }
+      ]
+    },
+    {
+      "id": "pressure_loss",
+      "likely_cause": "Pressure loss, possible leak or blocked intake",
+      "recommended_inspection": "Check seals, hoses and intake filter",
+      "window_seconds": 30,
+      "conditions": [
+        {
+          "metric": "pressure",
+          "direction": "low"
+        },
+        {
+          "metric": "current",
+          "direction": "high"
+        }
+      ]
+    },
+    {
+      "id": "overheating",
+      "likely_cause": "Cooling failure or overload suspected",
+      "recommended_inspection": "Check cooling airflow, coolant level and load",
+      "window_seconds": 30,
+      "conditions": [
+        {
+          "metric": "temperature",
+          "direction": "high"
+        },
+        {
+          "metric": "current",
+          "direction": "high"
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "origin": "manual"
+  }
+}

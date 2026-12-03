@@ -50,6 +50,25 @@ that print as `40000`. That is why a human must review every AI-proposed mapping
 `engineering_value = raw * scale + offset`. `scale` must not be 0. Units are the canonical units in
 `docs/data-contracts.md`. Convert in the gateway, never downstream.
 
+## Rules enforced by the config loader
+
+`schema` rules live in `machine-config.v1.schema.json`; the C++ loader enforces the same plus the cross-field rules
+below. A machine with any problem is not polled and every problem is reported with its JSON path.
+
+| Rule | Why |
+|---|---|
+| `modicon_4xxxx` requires `function_code` 3 | 4xxxx references are holding registers. Use `pdu` for input registers. |
+| Address range follows the convention (`pdu` 0-65535, Modicon 40001-49999 or 400001-465536) | Catches 40000 and other off-by-one values. |
+| `address + width` must not pass register 65535 | A 32-bit value at 65535 would wrap. |
+| Registers with the same function code must not overlap; a metric is mapped once | Prevents two metrics reading the same words. |
+| `temperature`, `vibration`, `pressure`, `motor_speed` must be mapped | `telemetry.v1` requires them. |
+| `unit` must be the canonical unit of the metric | A temperature in `bar` is rejected. |
+| Thresholds and diagnosis rules may only reference mapped metrics; low limits below high limits | Prevents rules that can never fire or always fire. |
+| `provenance.origin = ai_mapping` needs `proposal_id`, `approved_by` and a UTC `approved_at` | Requirement 3.4: AI output is never active without human approval. |
+| Duplicate `machine_id`, or two machines on one host, port and unit id | Prevents silent data mix-ups. |
+
+Optional environment override: `MACHINAEDGE_MODBUS_HOST` replaces `connection.host` for every machine.
+
 ## Timing
 
 | Setting | Config field | Range | Default |

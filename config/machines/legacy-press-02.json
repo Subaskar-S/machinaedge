@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "machine_id": "legacy-press-02",
+  "name": "Legacy hydraulic press",
+  "connection": {
+    "host": "simulator",
+    "port": 5020,
+    "unit_id": 3,
+    "timeout_ms": 1000,
+    "poll_interval_ms": 1000,
+    "max_retries": 3,
+    "retry_backoff_ms": 500
+  },
+  "address_convention": "modicon_4xxxx",
+  "registers": [
+    {
+      "name": "temperature",
+      "address": 40001,
+      "function_code": 3,
+      "data_type": "float32",
+      "word_order": "little",
+      "scale": 1,
+      "unit": "celsius",
+      "valid_min": -20,
+      "valid_max": 150
+    },
+    {
+      "name": "pressure",
+      "address": 40003,
+      "function_code": 3,
+      "data_type": "float32",
+      "word_order": "little",
+      "scale": 1,
+      "unit": "bar",
+      "valid_min": 0,
+      "valid_max": 40
+    },
+    {
+      "name": "vibration",
+      "address": 40005,
+      "function_code": 3,
+      "data_type": "float32",
+      "word_order": "little",
+      "scale": 1,
+      "unit": "mm/s",
+      "valid_min": 0,
+      "valid_max": 50
+    },
+    {
+      "name": "motor_speed",
+      "address": 40007,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 1,
+      "unit": "rpm",
+      "valid_min": 0,
+      "valid_max": 4000
+    }
+  ],
+  "thresholds": {
+    "temperature": {
+      "warning_high": 75,
+      "critical_high": 90
+    },
+    "vibration": {
+      "warning_high": 4.5,
+      "critical_high": 7
+    },
+    "pressure": {
+      "warning_low": 10,
+      "critical_low": 8
+    },
+    "motor_speed": {
+      "warning_low": 850,
+      "critical_low": 750
+    }
+  },
+  "anomaly": {
+    "window_size": 60,
+    "z_score_threshold": 3.0
+  },
+  "diagnosis_rules": [
+    {
+      "id": "bearing_wear",
+      "likely_cause": "Motor bearing wear suspected",
+      "recommended_inspection": "Inspect motor bearings and lubrication; check shaft alignment",
+      "window_seconds": 30,
+      "conditions": [
+        {
+          "metric": "vibration",
+          "direction": "high"
+        },
+        {
+          "metric": "temperature",
+          "direction": "high"
+        },
+        {
+          "metric": "motor_speed",
+          "direction": "low"
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "origin": "manual"
+  }
+}

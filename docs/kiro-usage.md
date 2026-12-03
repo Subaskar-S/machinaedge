@@ -108,6 +108,20 @@ Config: `.kiro/settings/mcp.json`. Each server was started by a JSON-RPC `initia
   moved temperature 64.8 to 92.4 C, vibration 1.99 to 10.97 mm/s and speed 1450 to 1035 rpm, and clearing it returned to
   normal.
 
+- Task 3 (codec, address conversion, config loader): 45 C++ tests. Golden register vectors in
+  `contracts/vectors/register-codec.json` are generated with `struct` only and checked by both the Python simulator and
+  the C++ decoder, so the two languages are proven to agree on bytes (including CDAB float32).
+- Contract gap found while writing the loader: the machine-config schema accepted configs without the four metrics
+  that `telemetry.v1` requires, and did not tie units to metrics or address ranges to conventions. The schema now
+  enforces all three, with 5 new invalid examples whose rejection reason is asserted.
+- Mutation check: four deliberate bugs (Modicon base 40000, swapped word order, AI approval check removed, zero scale
+  allowed) were injected one at a time. Each made at least one test fail (6, 4, 1 and 1 failures); sources were restored
+  afterwards and all 45 tests pass again. Property P1 (random registers round trip) and P2 (every Modicon reference)
+  exist, but neither has failed on a real bug yet.
+- clang-tidy: after the first pass, 60 warnings were triaged. Real problems were fixed (parse functions with cognitive
+  complexity 34 to 54 were split, `noexcept` functions that could throw, unnamed constants). Three checks that only add
+  noise were disabled in `.clang-tidy` with a reason, and test code uses a relaxed `edge/tests/.clang-tidy`.
+
 ## Limits and corrections encountered
 
 - Supervised mode refused to write JSON Schema files with a remote `$schema` URL. Work continued in Autopilot instead of

@@ -28,21 +28,21 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
   - [x]* 2.6 Property test: for any seed and fault, signals stay inside physical bounds
     - _Requirements: 1.2_
 
-- [ ] 3. Gateway codec and configuration (C++)
-  - [ ] 3.1 `register_codec`: decode and encode for all data types, byte and word order, scale, offset
+- [x] 3. Gateway codec and configuration (C++)
+  - [x] 3.1 `register_codec`: decode and encode for all data types, byte and word order, scale, offset
     - _Requirements: 2.2_
-  - [ ]* 3.2 Property test P1 (decode/encode round trip)
+  - [x]* 3.2 Property test P1 (decode/encode round trip)
     - _Requirements: 2.2_
-  - [ ] 3.3 Address conversion for `pdu` and `modicon_4xxxx`
+  - [x] 3.3 Address conversion for `pdu` and `modicon_4xxxx`
     - _Requirements: 3.3_
-  - [ ]* 3.4 Property test P2 (address conversion)
+  - [x]* 3.4 Property test P2 (address conversion)
     - _Requirements: 3.3_
-  - [ ] 3.5 `config_loader` with schema-equivalent validation and approval rule
+  - [x] 3.5 `config_loader` with schema-equivalent validation and approval rule
     - Load `config/machines/*.json`; env override of host
     - _Requirements: 3.1, 3.2, 3.4, 3.5_
-  - [ ]* 3.6 Property test P9 (AI config needs approval)
+  - [x]* 3.6 Property test P9 (AI config needs approval)
     - _Requirements: 3.4, 11.3_
-  - [ ] 3.7 Test that every `contracts/examples/valid/machine-config.*.json` loads and every invalid one is rejected
+  - [x] 3.7 Test that every `contracts/examples/valid/machine-config.*.json` loads and every invalid one is rejected
     - _Requirements: 3.1, 3.2_
 
 - [ ] 4. Modbus polling (C++)
