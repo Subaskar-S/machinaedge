@@ -77,7 +77,7 @@
   },
   "anomaly": {
     "window_size": 60,
-    "z_score_threshold": 3.0
+    "z_score_threshold": 5.0
   },
   "diagnosis_rules": [
     {

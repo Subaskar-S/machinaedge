@@ -2,7 +2,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <random>
 #include <string>
@@ -271,6 +273,56 @@ TEST(AnomalyDetectorOutliers, P3_SuspectSamplesNeverChangeTheBaseline) {
             }
         }
     }
+}
+// ---------------------------------------------- tuning of the shipped configs (found on the demo)
+// A 60-sample baseline underestimates the spread, so a z-score threshold of 3 raised about one
+// false "unusual reading" per 80 samples on the simulator's normal operation (bounded noise, z up
+// to 3.6). The shipped configs use 5. These tests keep that choice honest in both directions.
+double uniform01(std::mt19937& engine) {
+    return (static_cast<double>(engine()) + 0.5) /
+           4294967296.0;  // portable, unlike std::normal_distribution
+}
+double bounded_noise(std::mt19937& engine) {  // N(0,1) clamped to +-3 sigma, like the simulator
+    constexpr double kTwoPi = 6.283185307179586;
+    const double normal =
+        std::sqrt(-2.0 * std::log(uniform01(engine))) * std::cos(kTwoPi * uniform01(engine));
+    return std::clamp(normal, -3.0, 3.0);
+}
+std::size_t count_outliers(const MachineConfig& config, std::mt19937& engine, int samples,
+                           double step_from, double step_size) {
+    DetectorHarness harness(config);
+    std::size_t outliers = 0;
+    for (int i = 0; i < samples; ++i) {
+        const double shift = i >= step_from ? step_size : 0.0;
+        const auto events = harness.feed(normal_sample(
+            i, {{Metric::kTemperature, good(65.0 + (0.3 * bounded_noise(engine)) + shift)},
+                {Metric::kVibration, good(2.0 + (0.05 * bounded_noise(engine)))},
+                {Metric::kPressure, good(4.5 + (0.03 * bounded_noise(engine)))},
+                {Metric::kMotorSpeed, good(1450.0 + (10.0 * bounded_noise(engine)))}}));
+        outliers += of_kind(events, AnomalyKind::kStatisticalOutlier).size();
+    }
+    return outliers;
+}
+TEST(AnomalyDetectorTuning, TheShippedConfigsRaiseNoFalseOutliersOnNormalNoise) {
+    for (const char* file : {"machine-01.json", "legacy-press-02.json"}) {
+        auto parsed = load_machine_config_file(repo_path(std::string("config/machines/") + file));
+        ASSERT_TRUE(parsed.ok()) << file;
+        std::mt19937 engine(2026);
+        EXPECT_EQ(count_outliers(*parsed.config, engine, 60000, 1e9, 0.0), 0U) << file;
+    }
+}
+TEST(AnomalyDetectorTuning, AThresholdOfThreeWouldHaveRaisedFalseOutliersOnTheSameNoise) {
+    MachineConfig config = shipped_compressor_config();
+    config.anomaly.z_score_threshold = 3.0;
+    std::mt19937 engine(2026);
+    EXPECT_GT(count_outliers(config, engine, 60000, 1e9, 0.0), 100U);
+}
+TEST(AnomalyDetectorTuning, ARealStepChangeIsStillDetected) {
+    MachineConfig config = shipped_compressor_config();
+    config.thresholds.clear();  // no limits: only the statistical detector can notice this
+    std::mt19937 engine(7);
+    // A 2.5 degree step is about 8 sigma of the temperature noise.
+    EXPECT_GE(count_outliers(config, engine, 200, 100, 2.5), 1U);
 }
 // ------------------------------------------------------- severity and events (P4, P5)
 Severity severity_for_single_value(Metric metric, double value) {

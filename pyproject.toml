@@ -57,6 +57,8 @@ select = ["E", "F", "I", "B", "UP", "N", "S", "C4", "SIM", "PT", "RUF", "T20"]
 "simulator/**" = ["S311"]
 "**/tests/**" = ["S101"]
 "tests/**" = ["S101"]
+# Command line tools print their result for the user.
+"tools/**" = ["T201"]
 
 [tool.mypy]
 python_version = "3.12"

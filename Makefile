@@ -8,7 +8,7 @@ UV          := uv run --frozen
 TIDY_EXTRA  := $(shell [ "$$(uname)" = Darwin ] && echo "--extra-arg=-isysroot$$(xcrun --show-sdk-path)")
 
 .PHONY: help bootstrap check fix sim-run integration-test linux-check \
-        backend-run cpp-configure cpp-build cpp-test cpp-asan cpp-format cpp-format-check cpp-tidy \
+        dev-stack backend-run cpp-configure cpp-build cpp-test cpp-asan cpp-format cpp-format-check cpp-tidy \
         py-lint py-format-check py-types py-test \
         ts-install ts-format-check ts-lint ts-types ts-test \
         contracts-test
@@ -34,6 +34,8 @@ fix: cpp-format ## Apply automatic formatting
 sim-run: ## Run the simulator locally (Modbus 5020, control 5021, localhost only)
 	MACHINAEDGE_SIM_BIND_HOST=127.0.0.1 PYTHONPATH=simulator $(UV) python -m machinaedge_sim
 
+dev-stack: ## Run simulator, Mosquitto, gateway and backend locally (needs make cpp-build and mosquitto)
+	$(UV) python tools/dev_stack.py
 backend-run: ## Run the backend locally (needs the gateway database and a broker; see .env.example)
 	PYTHONPATH=backend $(UV) python -m machinaedge_backend
 # ---------------------------------------------------------------- C++
