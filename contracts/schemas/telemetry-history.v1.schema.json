@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.machinaedge.dev/telemetry-history.v1.schema.json",
+  "title": "TelemetryHistoryResponse",
+  "description": "Response of GET /api/telemetry/history. Items are ordered by timestamp ascending. Use next_cursor to page; also drives Digital Twin replay.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "machine_id", "from", "to", "count", "items", "next_cursor"],
+  "properties": {
+    "schema_version": { "$ref": "common.v1.schema.json#/$defs/schema_version" },
+    "machine_id": { "$ref": "common.v1.schema.json#/$defs/identifier" },
+    "from": { "$ref": "common.v1.schema.json#/$defs/timestamp_utc" },
+    "to": { "$ref": "common.v1.schema.json#/$defs/timestamp_utc" },
+    "count": { "type": "integer", "minimum": 0 },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "telemetry.v1.schema.json" }
+    },
+    "next_cursor": {
+      "description": "Opaque cursor for the next page, or null when the range is exhausted.",
+      "type": ["string", "null"]
+    }
+  }
+}

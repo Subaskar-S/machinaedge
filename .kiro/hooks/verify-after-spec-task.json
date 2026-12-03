@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run tests after each spec task",
+      "trigger": "PostTaskExec",
+      "description": "Runs C++, Python and TypeScript unit tests after every completed spec task, so each task leaves the repository green.",
+      "action": {
+        "type": "command",
+        "command": "make cpp-test py-test ts-test",
+        "timeout": 300
+      }
+    }
+  ]
+}

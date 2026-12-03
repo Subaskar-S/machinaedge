@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Quality gate before the agent finishes",
+      "trigger": "Stop",
+      "description": "Runs the fast format, lint, type and unit-test gates when the agent ends its turn. On failure the agent is kept working with the failure output, so work is never reported done while checks are red.",
+      "action": {
+        "type": "command",
+        "command": "sh -c 'make -s cpp-format-check py-lint py-format-check py-types py-test ts-format-check ts-types ts-test >/tmp/machinaedge-gate.log 2>&1 || { echo \"Quality gate failed. Fix these before finishing:\" >&2; tail -40 /tmp/machinaedge-gate.log >&2; exit 1; }'",
+        "timeout": 180
+      }
+    }
+  ]
+}

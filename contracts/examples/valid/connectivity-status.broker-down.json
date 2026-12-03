@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "gateway_id": "gateway-01",
+  "timestamp": "2026-12-04T10:35:00Z",
+  "machine_links": [
+    { "machine_id": "machine-01", "state": "connected", "consecutive_failures": 0 }
+  ],
+  "mqtt": { "state": "reconnecting", "outbox_pending": 312 },
+  "storage": { "state": "ok" }
+}

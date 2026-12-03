@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "event_id": "0b9d4e0a-1c2d-4e3f-8a4b-5c6d7e8f9a01",
+  "gateway_id": "gateway-01",
+  "machine_id": "machine-01",
+  "timestamp": "2026-12-04T10:30:10.000Z",
+  "kind": "threshold_high",
+  "severity": "critical",
+  "metric": "temperature",
+  "value": 95.0,
+  "unit": "celsius",
+  "threshold": 85.0,
+  "message": "Temperature 95.0 C exceeds critical limit 85.0 C"
+}

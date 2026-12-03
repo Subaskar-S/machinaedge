@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "machine_id": "machine-01",
+  "name": "Write attempt",
+  "connection": {
+    "host": "simulator",
+    "port": 5020,
+    "unit_id": 1,
+    "timeout_ms": 1000,
+    "poll_interval_ms": 1000
+  },
+  "address_convention": "pdu",
+  "registers": [
+    {
+      "name": "temperature",
+      "address": 0,
+      "function_code": 6,
+      "data_type": "uint16",
+      "scale": 0.1,
+      "unit": "celsius"
+    }
+  ],
+  "provenance": { "origin": "manual" }
+}

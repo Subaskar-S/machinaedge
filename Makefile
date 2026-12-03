@@ -1,0 +1,88 @@
+.DEFAULT_GOAL := help
+SHELL := /bin/bash
+
+CPP_SOURCES := $(shell find edge -type f \( -name '*.cpp' -o -name '*.hpp' \) 2>/dev/null)
+CPP_TU      := $(shell find edge/src edge/tests -type f -name '*.cpp' 2>/dev/null)
+UV          := uv run --frozen
+# CMake's compiler wrapper adds the macOS SDK implicitly; clang-tidy needs it spelled out.
+TIDY_EXTRA  := $(shell [ "$$(uname)" = Darwin ] && echo "--extra-arg=-isysroot$$(xcrun --show-sdk-path)")
+
+.PHONY: help bootstrap check fix \
+        cpp-configure cpp-build cpp-test cpp-asan cpp-format cpp-format-check cpp-tidy \
+        py-lint py-format-check py-types py-test \
+        ts-install ts-format-check ts-lint ts-types ts-test \
+        contracts-test
+
+help: ## List targets
+	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
+
+bootstrap: ## Install all local tooling (Python venv, pnpm packages, git hooks)
+	uv sync --frozen
+	pnpm install --frozen-lockfile
+	$(UV) pre-commit install --hook-type pre-commit --hook-type commit-msg
+
+check: cpp-format-check cpp-build cpp-test cpp-asan cpp-tidy \
+       py-lint py-format-check py-types py-test \
+       ts-format-check ts-lint ts-types ts-test ## Run every quality gate
+
+fix: cpp-format ## Apply automatic formatting
+	$(UV) ruff check --fix .
+	$(UV) ruff format .
+	pnpm run format
+
+# ---------------------------------------------------------------- C++
+cpp-configure:
+	cmake --preset dev
+
+cpp-build: cpp-configure ## Build the gateway (Debug)
+	cmake --build --preset dev
+
+cpp-test: cpp-build ## Run C++ unit tests
+	ctest --preset dev
+
+cpp-asan: ## Build and test with AddressSanitizer + UBSan
+	cmake --preset asan
+	cmake --build --preset asan
+	ctest --preset asan
+
+cpp-format: ## Format C++ sources in place
+	$(UV) clang-format -i $(CPP_SOURCES)
+
+cpp-format-check: ## Verify C++ formatting
+	$(UV) clang-format --dry-run --Werror $(CPP_SOURCES)
+
+cpp-tidy: cpp-configure ## Run clang-tidy on first-party translation units
+	$(UV) clang-tidy -p build/dev --quiet $(TIDY_EXTRA) $(CPP_TU)
+
+# ---------------------------------------------------------------- Python
+py-lint: ## Ruff lint
+	$(UV) ruff check .
+
+py-format-check: ## Ruff format check
+	$(UV) ruff format --check .
+
+py-types: ## mypy (strict)
+	$(UV) mypy
+
+py-test: ## pytest (unit + contract tests)
+	$(UV) pytest -m "not integration"
+
+contracts-test: ## Contract tests only (Python and TypeScript)
+	$(UV) pytest tests/contracts
+	pnpm --filter @machinaedge/contracts test
+
+# ---------------------------------------------------------------- TypeScript
+ts-install:
+	pnpm install --frozen-lockfile
+
+ts-format-check: ## Prettier check
+	pnpm run format:check
+
+ts-lint: ## ESLint
+	pnpm -r run lint
+
+ts-types: ## tsc --noEmit
+	pnpm -r run typecheck
+
+ts-test: ## Vitest
+	pnpm -r run test

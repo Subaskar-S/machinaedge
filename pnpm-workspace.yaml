@@ -1,0 +1,3 @@
+packages:
+  - contracts/ts
+# dashboard/ is added here when the Next.js app is scaffolded.

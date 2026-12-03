@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "machinaedge-sqlite": {
+      "command": "uv",
+      "args": ["run", "--script", "tools/mcp/sqlite_readonly.py", "data/machinaedge.db"],
+      "disabled": false,
+      "autoApprove": ["list_tables", "describe_table", "query"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"],
+      "disabled": false
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"],
+      "disabled": false,
+      "autoApprove": ["resolve-library-id", "get-library-docs", "query-docs"]
+    }
+  }
+}

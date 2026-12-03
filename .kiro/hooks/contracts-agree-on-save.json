@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Contract tests on schema or example change",
+      "trigger": "PostFileSave",
+      "description": "Runs the Python (jsonschema) and TypeScript (Ajv + Zod) contract tests when any schema, example or Zod file changes, so the three languages cannot drift apart.",
+      "matcher": "contracts/(schemas|examples|ts/src)/.*\\.(json|ts)$",
+      "action": {
+        "type": "command",
+        "command": "make contracts-test",
+        "timeout": 120
+      }
+    }
+  ]
+}

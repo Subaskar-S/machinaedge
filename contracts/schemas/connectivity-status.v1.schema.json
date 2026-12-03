@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.machinaedge.dev/connectivity-status.v1.schema.json",
+  "title": "ConnectivityStatus",
+  "description": "Gateway health snapshot. Published (retained) on MQTT topic machinaedge/{gateway_id}/status and via the backend status API.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "gateway_id", "timestamp", "machine_links", "mqtt", "storage"],
+  "properties": {
+    "schema_version": { "$ref": "common.v1.schema.json#/$defs/schema_version" },
+    "gateway_id": { "$ref": "common.v1.schema.json#/$defs/identifier" },
+    "timestamp": { "$ref": "common.v1.schema.json#/$defs/timestamp_utc" },
+    "machine_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["machine_id", "state", "consecutive_failures"],
+        "properties": {
+          "machine_id": { "$ref": "common.v1.schema.json#/$defs/identifier" },
+          "state": { "enum": ["connected", "degraded", "disconnected"] },
+          "last_success_at": { "$ref": "common.v1.schema.json#/$defs/timestamp_utc" },
+          "consecutive_failures": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "mqtt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "outbox_pending"],
+      "properties": {
+        "state": { "enum": ["connected", "reconnecting", "disconnected"] },
+        "outbox_pending": {
+          "description": "Records stored locally and not yet acknowledged by the broker.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_connected_at": { "$ref": "common.v1.schema.json#/$defs/timestamp_utc" }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": { "enum": ["ok", "degraded", "failed"] },
+        "telemetry_rows": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

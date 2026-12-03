@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.machinaedge.dev/common.v1.schema.json",
+  "title": "MachinaEdge common definitions v1",
+  "description": "Shared definitions referenced by every other MachinaEdge contract.",
+  "$defs": {
+    "schema_version": {
+      "description": "Major.minor contract version. Consumers must reject unknown major versions.",
+      "const": "1.0"
+    },
+    "identifier": {
+      "description": "Lowercase identifier used for machine_id and gateway_id.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+    },
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "timestamp_utc": {
+      "description": "ISO 8601 / RFC 3339 timestamp in UTC. The 'Z' suffix is mandatory; offsets are rejected.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "metric_name": {
+      "enum": ["temperature", "vibration", "pressure", "motor_speed", "current", "voltage"]
+    },
+    "unit": {
+      "description": "Canonical engineering units. No other units are permitted on the wire.",
+      "enum": ["celsius", "mm/s", "bar", "rpm", "ampere", "volt"]
+    },
+    "severity": {
+      "enum": ["warning", "high", "critical"]
+    },
+    "quality": {
+      "description": "good = within the configured valid range; suspect = outside it (stored, excluded from baseline statistics).",
+      "enum": ["good", "suspect"]
+    }
+  }
+}

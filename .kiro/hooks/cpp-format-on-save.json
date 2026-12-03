@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "C++ format check on save",
+      "trigger": "PostFileSave",
+      "description": "Verifies clang-format compliance whenever a C++ source or header in edge/ is saved.",
+      "matcher": "edge/.*\\.(cpp|hpp)$",
+      "action": {
+        "type": "command",
+        "command": "make cpp-format-check",
+        "timeout": 60
+      }
+    }
+  ]
+}

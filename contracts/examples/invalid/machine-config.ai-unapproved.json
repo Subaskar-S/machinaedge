@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "machine_id": "legacy-press-02",
+  "name": "Legacy hydraulic press",
+  "connection": {
+    "host": "192.168.10.20",
+    "port": 502,
+    "unit_id": 3,
+    "timeout_ms": 2000,
+    "poll_interval_ms": 2000
+  },
+  "address_convention": "modicon_4xxxx",
+  "registers": [
+    {
+      "name": "temperature",
+      "address": 40001,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 0.1,
+      "unit": "celsius"
+    }
+  ],
+  "provenance": { "origin": "ai_mapping", "proposal_id": "a3b1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d" }
+}

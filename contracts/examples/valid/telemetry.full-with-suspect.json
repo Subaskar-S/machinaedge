@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "message_id": "6f1c2a52-8d3e-4b7a-9c11-0a1b2c3d4e02",
+  "gateway_id": "gateway-01",
+  "machine_id": "machine-01",
+  "sequence": 0,
+  "timestamp": "2026-12-04T10:30:01Z",
+  "metrics": {
+    "temperature": { "value": 131.7, "unit": "celsius", "quality": "suspect" },
+    "vibration": { "value": 2.1, "unit": "mm/s", "quality": "good" },
+    "pressure": { "value": 4.5, "unit": "bar", "quality": "good" },
+    "motor_speed": { "value": 1450, "unit": "rpm", "quality": "good" },
+    "current": { "value": 8.4, "unit": "ampere", "quality": "good" },
+    "voltage": { "value": 230.0, "unit": "volt", "quality": "good" }
+  }
+}

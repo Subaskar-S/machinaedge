@@ -1,0 +1,47 @@
+# Build
+build/
+cmake-build-*/
+dist/
+out/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+coverage/
+*.tsbuildinfo
+
+# IDE
+.idea/
+.vscode/
+
+# Environment (only .env.example is tracked)
+.env
+.env.*
+!.env.example
+
+# Runtime data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+# NOTE: never ignore .kiro/ - the Kiroween rules require it in the repository.

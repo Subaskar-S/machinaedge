@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.machinaedge.dev/machine-config.v1.schema.json",
+  "title": "MachineConfig",
+  "description": "Everything the gateway needs to poll one machine. AI-proposed mappings may only be activated once provenance records a human approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "machine_id",
+    "name",
+    "connection",
+    "address_convention",
+    "registers",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.v1.schema.json#/$defs/schema_version" },
+    "machine_id": { "$ref": "common.v1.schema.json#/$defs/identifier" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "port", "unit_id", "timeout_ms", "poll_interval_ms"],
+      "properties": {
+        "host": {
+          "description": "Overridable by environment variable; inside Docker use the Compose service name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "unit_id": { "type": "integer", "minimum": 0, "maximum": 247 },
+        "timeout_ms": { "type": "integer", "minimum": 100, "maximum": 60000 },
+        "poll_interval_ms": { "type": "integer", "minimum": 100, "maximum": 60000 },
+        "max_retries": { "type": "integer", "minimum": 0, "maximum": 100, "default": 3 },
+        "retry_backoff_ms": { "type": "integer", "minimum": 100, "maximum": 60000, "default": 500 }
+      }
+    },
+    "address_convention": {
+      "description": "How register 'address' values below are written. pdu = zero-based Modbus PDU address as sent on the wire. modicon_4xxxx = human-readable 4xxxx / 4xxxxx holding-register reference as printed in manuals (40001 means PDU address 0).",
+      "enum": ["pdu", "modicon_4xxxx"]
+    },
+    "registers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "address", "function_code", "data_type", "scale", "unit"],
+        "properties": {
+          "name": { "$ref": "common.v1.schema.json#/$defs/metric_name" },
+          "address": {
+            "description": "Range depends on address_convention and is cross-checked by the gateway config loader.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 465536
+          },
+          "function_code": {
+            "description": "3 = read holding registers, 4 = read input registers. The gateway never writes.",
+            "enum": [3, 4]
+          },
+          "data_type": { "enum": ["uint16", "int16", "uint32", "int32", "float32"] },
+          "byte_order": {
+            "description": "Byte order inside each 16-bit register. Standard Modbus is big.",
+            "enum": ["big", "little"],
+            "default": "big"
+          },
+          "word_order": {
+            "description": "Register order for 32-bit types. big = high word first.",
+            "enum": ["big", "little"],
+            "default": "big"
+          },
+          "scale": {
+            "description": "engineering_value = raw * scale + offset",
+            "type": "number",
+            "not": { "const": 0 }
+          },
+          "offset": { "type": "number", "default": 0 },
+          "unit": { "$ref": "common.v1.schema.json#/$defs/unit" },
+          "valid_min": { "type": "number" },
+          "valid_max": { "type": "number" }
+        }
+      }
+    },
+    "thresholds": {
+      "description": "Static limits per metric, evaluated locally on the gateway.",
+      "type": "object",
+      "propertyNames": { "$ref": "common.v1.schema.json#/$defs/metric_name" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "warning_low": { "type": "number" },
+          "warning_high": { "type": "number" },
+          "critical_low": { "type": "number" },
+          "critical_high": { "type": "number" }
+        }
+      }
+    },
+    "anomaly": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "window_size": { "type": "integer", "minimum": 10, "maximum": 10000, "default": 60 },
+        "z_score_threshold": { "type": "number", "exclusiveMinimum": 0, "default": 3.0 }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin"],
+      "properties": {
+        "origin": { "enum": ["manual", "ai_mapping"] },
+        "proposal_id": { "$ref": "common.v1.schema.json#/$defs/uuid" },
+        "approved_by": { "type": "string", "minLength": 1 },
+        "approved_at": { "$ref": "common.v1.schema.json#/$defs/timestamp_utc" }
+      },
+      "if": { "properties": { "origin": { "const": "ai_mapping" } }, "required": ["origin"] },
+      "then": { "required": ["proposal_id", "approved_by", "approved_at"] }
+    }
+  }
+}

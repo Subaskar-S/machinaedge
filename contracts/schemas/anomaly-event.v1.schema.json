@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.machinaedge.dev/anomaly-event.v1.schema.json",
+  "title": "AnomalyEvent",
+  "description": "An anomaly detected by the edge gateway. Published on MQTT topic machinaedge/{machine_id}/anomaly. Detection never depends on internet or cloud AI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "gateway_id",
+    "machine_id",
+    "timestamp",
+    "kind",
+    "severity",
+    "message"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.v1.schema.json#/$defs/schema_version" },
+    "event_id": { "$ref": "common.v1.schema.json#/$defs/uuid" },
+    "gateway_id": { "$ref": "common.v1.schema.json#/$defs/identifier" },
+    "machine_id": { "$ref": "common.v1.schema.json#/$defs/identifier" },
+    "timestamp": { "$ref": "common.v1.schema.json#/$defs/timestamp_utc" },
+    "kind": {
+      "enum": [
+        "threshold_high",
+        "threshold_low",
+        "statistical_outlier",
+        "stale_data",
+        "communication_loss"
+      ]
+    },
+    "severity": { "$ref": "common.v1.schema.json#/$defs/severity" },
+    "metric": {
+      "description": "Absent for machine-level events such as communication_loss.",
+      "$ref": "common.v1.schema.json#/$defs/metric_name"
+    },
+    "value": { "type": "number" },
+    "unit": { "$ref": "common.v1.schema.json#/$defs/unit" },
+    "threshold": {
+      "description": "The configured limit that was crossed (threshold_* kinds only).",
+      "type": "number"
+    },
+    "baseline_mean": { "type": "number" },
+    "baseline_stddev": { "type": "number", "minimum": 0 },
+    "z_score": { "type": "number" },
+    "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "resolved_at": { "$ref": "common.v1.schema.json#/$defs/timestamp_utc" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": { "enum": ["threshold_high", "threshold_low", "statistical_outlier"] }
+        },
+        "required": ["kind"]
+      },
+      "then": { "required": ["metric", "value", "unit"] }
+    },
+    {
+      "if": {
+        "properties": { "kind": { "enum": ["threshold_high", "threshold_low"] } },
+        "required": ["kind"]
+      },
+      "then": { "required": ["threshold"] }
+    }
+  ]
+}

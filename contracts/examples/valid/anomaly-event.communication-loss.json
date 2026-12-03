@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "event_id": "0b9d4e0a-1c2d-4e3f-8a4b-5c6d7e8f9a02",
+  "gateway_id": "gateway-01",
+  "machine_id": "machine-01",
+  "timestamp": "2026-12-04T10:31:00Z",
+  "kind": "communication_loss",
+  "severity": "high",
+  "message": "No successful Modbus read for 5 consecutive polls"
+}

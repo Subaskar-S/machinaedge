@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.machinaedge.dev/telemetry.v1.schema.json",
+  "title": "TelemetryMessage",
+  "description": "One sample of engineering-unit readings from one machine. Published by the gateway on MQTT topic machinaedge/{machine_id}/telemetry and returned by the history API.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "message_id",
+    "gateway_id",
+    "machine_id",
+    "sequence",
+    "timestamp",
+    "metrics"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.v1.schema.json#/$defs/schema_version" },
+    "message_id": {
+      "description": "Globally unique id. Consumers de-duplicate on it (MQTT QoS 1 may redeliver).",
+      "$ref": "common.v1.schema.json#/$defs/uuid"
+    },
+    "gateway_id": { "$ref": "common.v1.schema.json#/$defs/identifier" },
+    "machine_id": { "$ref": "common.v1.schema.json#/$defs/identifier" },
+    "sequence": {
+      "description": "Monotonic per (gateway_id, machine_id). Gaps reveal lost samples.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "timestamp": {
+      "description": "Time the gateway read the machine, not the time of publication.",
+      "$ref": "common.v1.schema.json#/$defs/timestamp_utc"
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["temperature", "vibration", "pressure", "motor_speed"],
+      "properties": {
+        "temperature": { "$ref": "#/$defs/celsius_metric" },
+        "vibration": { "$ref": "#/$defs/mm_per_s_metric" },
+        "pressure": { "$ref": "#/$defs/bar_metric" },
+        "motor_speed": { "$ref": "#/$defs/rpm_metric" },
+        "current": { "$ref": "#/$defs/ampere_metric" },
+        "voltage": { "$ref": "#/$defs/volt_metric" }
+      }
+    }
+  },
+  "$defs": {
+    "celsius_metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "quality"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "const": "celsius" },
+        "quality": { "$ref": "common.v1.schema.json#/$defs/quality" }
+      }
+    },
+    "mm_per_s_metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "quality"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "const": "mm/s" },
+        "quality": { "$ref": "common.v1.schema.json#/$defs/quality" }
+      }
+    },
+    "bar_metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "quality"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "const": "bar" },
+        "quality": { "$ref": "common.v1.schema.json#/$defs/quality" }
+      }
+    },
+    "rpm_metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "quality"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "const": "rpm" },
+        "quality": { "$ref": "common.v1.schema.json#/$defs/quality" }
+      }
+    },
+    "ampere_metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "quality"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "const": "ampere" },
+        "quality": { "$ref": "common.v1.schema.json#/$defs/quality" }
+      }
+    },
+    "volt_metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "quality"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "const": "volt" },
+        "quality": { "$ref": "common.v1.schema.json#/$defs/quality" }
+      }
+    }
+  }
+}

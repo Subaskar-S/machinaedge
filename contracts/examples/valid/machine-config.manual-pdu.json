@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "machine_id": "machine-01",
+  "name": "Simulated Compressor 01",
+  "connection": {
+    "host": "simulator",
+    "port": 5020,
+    "unit_id": 1,
+    "timeout_ms": 1000,
+    "poll_interval_ms": 1000,
+    "max_retries": 3,
+    "retry_backoff_ms": 500
+  },
+  "address_convention": "pdu",
+  "registers": [
+    {
+      "name": "temperature",
+      "address": 0,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 0.1,
+      "unit": "celsius",
+      "valid_min": -20,
+      "valid_max": 150
+    },
+    {
+      "name": "vibration",
+      "address": 1,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 0.01,
+      "unit": "mm/s",
+      "valid_min": 0,
+      "valid_max": 50
+    },
+    {
+      "name": "pressure",
+      "address": 2,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 0.01,
+      "unit": "bar",
+      "valid_min": 0,
+      "valid_max": 20
+    },
+    {
+      "name": "motor_speed",
+      "address": 3,
+      "function_code": 3,
+      "data_type": "uint16",
+      "scale": 1,
+      "unit": "rpm",
+      "valid_min": 0,
+      "valid_max": 4000
+    }
+  ],
+  "thresholds": {
+    "temperature": { "warning_high": 75, "critical_high": 85 },
+    "vibration": { "warning_high": 5, "critical_high": 8 }
+  },
+  "anomaly": { "window_size": 60, "z_score_threshold": 3.0 },
+  "provenance": { "origin": "manual" }
+}
