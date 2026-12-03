@@ -71,24 +71,24 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
     - Covers P10 for C++ output
     - _Requirements: 14.1_
 
-- [ ] 6. Anomaly detection (C++)
-  - [ ] 6.1 Threshold evaluation with severity levels and excursion de-bouncing
+- [x] 6. Anomaly detection (C++)
+  - [x] 6.1 Threshold evaluation with severity levels and excursion de-bouncing
     - _Requirements: 5.1, 5.4_
-  - [ ]* 6.2 Property tests P4 and P5
+  - [x]* 6.2 Property tests P4 and P5
     - _Requirements: 5.1, 5.4_
-  - [ ] 6.3 Rolling mean and variance with warm-up and z-score events
+  - [x] 6.3 Rolling mean and variance with warm-up and z-score events
     - _Requirements: 5.2_
-  - [ ]* 6.4 Property test P3 (suspect samples excluded)
+  - [x]* 6.4 Property test P3 (suspect samples excluded)
     - _Requirements: 5.3_
-  - [ ] 6.5 `stale_data` and `communication_loss` events
+  - [x] 6.5 `stale_data` and `communication_loss` events
     - _Requirements: 5.5_
-  - [ ] 6.6 Test that detection works with no network access at all
+  - [x] 6.6 Test that detection works with no network access at all
     - _Requirements: 5.6_
-  - [ ] 6.7 Rule-based diagnosis engine reading `diagnosis_rules` from config, attaching `diagnosis` to anomalies
+  - [x] 6.7 Rule-based diagnosis engine reading `diagnosis_rules` from config, attaching `diagnosis` to anomalies
     - Bearing wear (vibration high, temperature high, motor speed low) and pressure loss rules as shipped defaults
     - No match means no diagnosis
     - _Requirements: 5A.1, 5A.2, 5A.3, 5A.4, 5A.5_
-  - [ ]* 6.8 Property test: a diagnosis is attached only if every condition of its rule is active in the window
+  - [x]* 6.8 Property test: a diagnosis is attached only if every condition of its rule is active in the window
     - _Requirements: 5A.1, 5A.3_
 
 - [ ] 7. Gateway runtime

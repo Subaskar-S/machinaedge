@@ -15,8 +15,10 @@ endif()
 add_library(machinaedge_core STATIC
     src/address.cpp
     src/anomaly.cpp
+    src/anomaly_detector.cpp
     src/backoff.cpp
     src/build_info.cpp
+    src/diagnosis_engine.cpp
     src/id_generator.cpp
     src/libmodbus_transport.cpp
     src/machine_config.cpp
@@ -25,6 +27,7 @@ add_library(machinaedge_core STATIC
     src/modbus_transport.cpp
     src/poller.cpp
     src/register_codec.cpp
+    src/rolling_stats.cpp
     src/sqlite_util.cpp
     src/storage.cpp
     src/storage_schema.cpp

@@ -158,6 +158,16 @@ Config: `.kiro/settings/mcp.json`. Each server was started by a JSON-RPC `initia
 - A `Result<std::string, std::string>` was ambiguous, so `Result` now rejects equal value and error types at compile
   time and serialisation uses its own error struct.
 
+- Task 6 (anomaly detection): `RollingStats`, `DiagnosisEngine`, `AnomalyDetector`; 62 new C++ tests (208 total).
+  Properties P3, P4, P5 and P8 run on seeded random inputs. P8 checks the diagnosis against an oracle written
+  independently of the detector (it re-derives which rule conditions are active from the sample history).
+- Mutation testing on these modules (16 mutations): one real gap, no test pinned the critical limit boundary (value equal
+  to `critical_high` must still be a warning); a test now does. One mutation (empty diagnosis rule) was an equivalent
+  mutant because another condition already excluded such rules, so the dead guard was removed. My first mutation script
+  also misreported killed mutants as survivors because "10 tests failed" contains "0 tests failed"; fixed the check.
+- Design decisions in Task 6: a `suspect` value is still compared with limits (a reading far beyond a critical limit
+  must not be hidden) but never enters the baseline or the z-score; a diagnosis attaches to the event that completes a
+  rule and the most specific matching rule wins.
 ## Limits and corrections encountered
 
 - Supervised mode refused to write JSON Schema files with a remote `$schema` URL. Work continued in Autopilot instead of

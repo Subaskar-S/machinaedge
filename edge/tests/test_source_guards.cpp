@@ -59,4 +59,24 @@ TEST(SourceGuards, ReadFunctionOffersExactlyTheTwoReadCodes) {
     EXPECT_EQ(body.find(','), body.rfind(','));  // exactly one comma: two enumerators
 }
 
+// Requirements 5.6 and 5A.5: detection and diagnosis need no network and no cloud AI. The modules
+// may only depend on config, samples, ids and the standard library, so none of them can reach a
+// socket, the broker, a machine or an HTTP client.
+TEST(SourceGuards, AnomalyDetectionSourcesReferenceNoNetworkOrCloudCode) {
+    const std::vector<std::string> modules{"anomaly", "anomaly_detector", "diagnosis_engine",
+                                           "rolling_stats"};
+    const std::vector<std::string> forbidden{
+        "<sys/socket.h>", "<netinet", "<arpa/", "<netdb.h>", "<curl",   "curl_",    "mosquitto",
+        "modbus",         "http",     "gemini", "openai",    "socket(", "connect(", "<thread>"};
+    for (const auto& module : modules) {
+        for (const std::string& path :
+             {"edge/include/machinaedge/" + module + ".hpp", "edge/src/" + module + ".cpp"}) {
+            const std::string text = contents(machinaedge::testing::repo_path(path));
+            ASSERT_FALSE(text.empty()) << path;
+            for (const auto& name : forbidden) {
+                EXPECT_EQ(text.find(name), std::string::npos) << path << " references " << name;
+            }
+        }
+    }
+}
 }  // namespace
