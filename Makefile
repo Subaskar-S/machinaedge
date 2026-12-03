@@ -7,7 +7,7 @@ UV          := uv run --frozen
 # CMake's compiler wrapper adds the macOS SDK implicitly; clang-tidy needs it spelled out.
 TIDY_EXTRA  := $(shell [ "$$(uname)" = Darwin ] && echo "--extra-arg=-isysroot$$(xcrun --show-sdk-path)")
 
-.PHONY: help bootstrap check fix sim-run integration-test linux-check \
+.PHONY: help bootstrap check fix sim-run smoke integration-test linux-check \
         dev-stack backend-run cpp-configure cpp-build cpp-test cpp-asan cpp-format cpp-format-check cpp-tidy \
         py-lint py-format-check py-types py-test \
         ts-install ts-format-check ts-lint ts-types ts-test \
@@ -74,6 +74,9 @@ py-types: ## mypy (strict)
 
 py-test: ## pytest (unit + contract tests)
 	$(UV) pytest -m "not integration"
+
+smoke: ## Fault injection end to end against a running stack (docker compose up -d --build)
+	$(UV) python tools/smoke_test.py $(SMOKE_ARGS)
 
 integration-test: cpp-test ## Real C++ client vs real simulator; C++ output vs JSON Schemas (no mocks)
 	$(UV) pytest -m integration tests/integration

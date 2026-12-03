@@ -3,33 +3,96 @@
 > Bring Legacy Machines Into the AI Era.
 
 MachinaEdge is an open-source, offline-first industrial edge platform. A C++20 gateway reads legacy
-Modbus TCP machines, detects anomalies locally, stores everything in SQLite and forwards it over
-MQTT whenever a connection exists. Kiroween 2026, category: Resurrection.
+Modbus TCP machines, detects anomalies locally, stores everything in SQLite and forwards it over MQTT
+whenever a connection exists. A dashboard shows the machines live and lets you replay what happened
+before a fault. Kiroween 2026, category: Resurrection.
 
-**Status: in development.** Done and tested: engineering foundation, data contracts, two-machine Modbus simulator with
-fault injection, C++ register codec, address conversion, machine config loader Modbus TCP polling (libmodbus, tested
-against the real simulator) and transactional SQLite storage with a durable outbox. In progress: anomaly detection,
-gateway runtime, MQTT delivery, backend, dashboard.
+![Live overview with an active incident](docs/screenshots/overview.png)
 
-## Documentation
+## What it does
 
-- [Architecture](docs/architecture.md)
-- [Data contracts](docs/data-contracts.md)
-- [Modbus conventions](docs/modbus-conventions.md)
-- [ADR 0001: engineering standards](docs/adr/0001-engineering-standards.md)
-- [How Kiro was used](docs/kiro-usage.md)
-- Spec: [`.kiro/specs/machinaedge-platform/`](.kiro/specs/machinaedge-platform/requirements.md)
+- **Reads old machines without changing them.** Modbus TCP, read-only, with scaling, byte and word
+  order, and Modicon (`40001`) or zero-based addresses declared per machine.
+- **Detects problems at the edge.** Limits and statistical outliers run on the gateway, with rule-based
+  diagnosis ("cooling failure or overload suspected"). No internet, no cloud AI.
+- **Never loses data when the network does.** Every sample and anomaly is written to SQLite in one
+  transaction together with an outbox row. The broker may be down for hours; the backlog drains
+  afterwards, oldest first, and a row counts as sent only after the broker acknowledges it.
+- **Replays the past.** Scrub back to see each machine and the trend before a fault.
 
-## Development setup (macOS Apple Silicon or Linux)
+![Replay with event flags and scrubber](docs/screenshots/replay.png)
 
-Requirements: CMake >= 3.25, Ninja, a C++20 compiler, GoogleTest, [uv](https://docs.astral.sh/uv/),
-Node >= 22 with pnpm.
+## Run it
+
+Needs Docker with Compose. From the repository root:
+
+```bash
+docker compose up --build        # first build compiles the C++ gateway: a few minutes
+```
+
+Open <http://localhost:3000>. If port 3000 is taken, run
+`MACHINAEDGE_DASHBOARD_PORT=3100 MACHINAEDGE_CORS_ORIGINS=http://localhost:3100 docker compose up --build`
+(and add `NEXT_PUBLIC_*` build values from `.env.example` if the API is not on `localhost:8000`).
+
+Click **Simulate fault**, pick a machine and a fault. The gateway raises an incident, attaches a
+diagnosis, and **Replay what led to it** opens the stored history. Stop the broker with
+`docker compose stop mosquitto`: the gateway keeps storing, the connectivity chain shows the backlog,
+and `docker compose start mosquitto` delivers it.
+
+Only the dashboard (3000), API (8000) and broker (1883) are published, and only on `127.0.0.1`. The
+Modbus port 5020 and the simulator control port 5021 stay on the Compose network. The demo broker
+allows anonymous clients: do not expose it. See [security notes](#security).
+
+## How it fits together
+
+```
+Python simulator --Modbus TCP--> C++ gateway --> SQLite (single writer: the gateway)
+                                     |                |
+                                     +--> MQTT -------+--> FastAPI --> Next.js dashboard
+```
+
+| Part | Language | Job |
+|---|---|---|
+| `simulator/` | Python | Two virtual machines on one Modbus port, fault injection |
+| `edge/` | C++20 | Poll, decode, detect, store, outbox, publish |
+| `backend/` | Python (FastAPI) | REST history, WebSocket live feed, read-only SQLite, fault proxy |
+| `dashboard/` | TypeScript (Next.js) | Live view, incidents, events, connectivity, replay |
+| `contracts/` | JSON Schema, Zod | One source of truth for telemetry, anomaly and status messages |
+
+More: [architecture](docs/architecture.md), [data contracts](docs/data-contracts.md),
+[Modbus conventions](docs/modbus-conventions.md), [roadmap](docs/roadmap.md).
+
+## Develop and test
+
+Requirements: CMake >= 3.25, Ninja, a C++20 compiler, [uv](https://docs.astral.sh/uv/), Node >= 22
+with pnpm, libmodbus, libmosquitto, SQLite.
 
 ```bash
 make bootstrap   # Python 3.12 venv, pnpm packages, git hooks
-make check       # every quality gate
-make help        # list targets
+make check       # format, build, C++ tests, ASan, clang-tidy, ruff, mypy, pytest, vitest
+make dev-stack   # whole stack without Docker (needs `make cpp-build` and Mosquitto)
+make smoke       # inject a fault into a running stack and assert the anomaly reaches the API
 ```
+
+Last full `make check` on the author's Mac: 243 C++ tests (also under AddressSanitizer), 289 Python
+unit tests, 22 integration tests against the real simulator and gateway, 29 contract tests, 160
+dashboard tests. `tools/smoke_test.py` passed against the Docker Compose stack. Properties
+(decode/encode round trip, address conversion, no sample lost across broker outages, paging) are
+tested with generated inputs.
+
+## Security
+
+- The gateway only reads from machines. A test checks the source for write function codes.
+- SQLite has one writer, the gateway. The backend opens it with `mode=ro`.
+- The Mosquitto config is a demo: anonymous access on a port published to localhost only. Use
+  `allow_anonymous false` with a password file before any real deployment.
+- Secrets belong in `.env` (ignored by git). Nothing in this repository needs one: the optional AI
+  features are off by default and monitoring never calls a cloud service.
+
+## Built with Kiro
+
+Specs, steering, hooks, custom agents and MCP servers live in [`.kiro/`](.kiro/). See
+[how Kiro was used](docs/kiro-usage.md).
 
 ## License
 

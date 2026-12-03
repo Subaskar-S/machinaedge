@@ -1,0 +1,71 @@
+# MachinaEdge demo stack: `docker compose up --build` then open http://localhost:3000
+# Services address each other by service name. Modbus (5020) and the simulator control port (5021)
+# are never published. The SQLite file lives on a named volume (never a macOS bind mount).
+name: machinaedge
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    # Anonymous access is a demo choice: the port is only published on localhost.
+    volumes:
+      - ./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    ports:
+      - "127.0.0.1:${MACHINAEDGE_MQTT_PUBLISHED_PORT:-1883}:1883"
+    restart: unless-stopped
+
+  simulator:
+    build: { context: ., dockerfile: simulator/Dockerfile }
+    environment:
+      MACHINAEDGE_SIM_SEED: ${MACHINAEDGE_SIM_SEED:-}
+      MACHINAEDGE_LOG_LEVEL: ${MACHINAEDGE_LOG_LEVEL:-info}
+    restart: unless-stopped
+
+  gateway:
+    build: { context: ., dockerfile: edge/Dockerfile }
+    depends_on:
+      simulator: { condition: service_healthy }
+      mosquitto: { condition: service_started }
+    environment:
+      MACHINAEDGE_GATEWAY_ID: ${MACHINAEDGE_GATEWAY_ID:-gateway-01}
+      MACHINAEDGE_MQTT_HOST: mosquitto
+      MACHINAEDGE_MQTT_PORT: "1883"
+      MACHINAEDGE_LOG_LEVEL: ${MACHINAEDGE_LOG_LEVEL:-info}
+      MACHINAEDGE_MAX_DATABASE_BYTES: ${MACHINAEDGE_MAX_DATABASE_BYTES:-0}
+    volumes:
+      - gateway-data:/data
+    stop_grace_period: 15s
+    restart: unless-stopped
+
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    depends_on:
+      simulator: { condition: service_healthy }
+      mosquitto: { condition: service_started }
+    environment:
+      MACHINAEDGE_MQTT_HOST: mosquitto
+      MACHINAEDGE_MQTT_PORT: "1883"
+      MACHINAEDGE_SIMULATOR_CONTROL_URL: http://simulator:5021
+      MACHINAEDGE_CORS_ORIGINS: ${MACHINAEDGE_CORS_ORIGINS:-http://localhost:3000}
+    volumes:
+      # Not read-only on purpose: a WAL reader has to create the -shm file. The backend opens the
+      # database with mode=ro and never writes it.
+      - gateway-data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-}
+    depends_on:
+      backend: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:${MACHINAEDGE_DASHBOARD_PORT:-3000}:3000"
+    restart: unless-stopped
+
+volumes:
+  gateway-data:

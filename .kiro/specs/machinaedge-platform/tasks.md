@@ -155,11 +155,13 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
     - _Requirements: 10.2_
 
 - [ ] 13. Docker Compose and integration tests
-  - [ ] 13.1 `docker-compose.yml` with named volume, internal network, service-name addressing
+  - [x] 13.1 `compose.yaml` with named volume, internal network, service-name addressing
+    - Four images built and started with `docker compose up`: simulator, gateway, backend, dashboard, plus Mosquitto. Only 3000, 8000 and 1883 are published, on 127.0.0.1.
     - _Requirements: 13.1, 13.3, 13.4_
-  - [ ] 13.2 `.env.example` wiring and README run instructions
+  - [x] 13.2 `.env.example` wiring and README run instructions
     - _Requirements: 13.2, 13.5_
-  - [ ] 13.3 Integration test: inject fault, assert anomaly reaches the API
+  - [x] 13.3 Integration test: inject fault, assert anomaly reaches the API
+    - `tools/smoke_test.py` (also `make smoke`) and `tests/integration/test_compose_stack.py` (skipped when no stack answers). Passed against the Compose stack.
     - _Requirements: 14.3_
   - [ ] 13.4 Playwright demo scenarios, automated: normal, fault, broker outage. Replay is shown in the video
     - _Requirements: 9.3, 14.3, 14.4_
