@@ -101,7 +101,7 @@ struct Storage::Impl {
     [[nodiscard]] std::optional<StorageError> write_all(const TelemetryEnvelope& envelope,
                                                         const Sample& sample,
                                                         const Prepared& prepared) const;
-    void record_failure(const StorageError& error);
+    void record_failure(const StorageError& error, bool lost_sample = true);
     void record_success();
     [[nodiscard]] Result<std::uint64_t, StorageError>
     count(const sqlite::StatementHandle& statement) const;
@@ -320,8 +320,10 @@ std::optional<StorageError> Storage::Impl::write_all(const TelemetryEnvelope& en
     return std::nullopt;
 }
 
-void Storage::Impl::record_failure(const StorageError& error) {
-    ++dropped_samples;
+void Storage::Impl::record_failure(const StorageError& error, bool lost_sample) {
+    if (lost_sample) {
+        ++dropped_samples;
+    }
     last_error = error;
     switch (error.kind) {
     case StorageErrorKind::kBusy:
@@ -431,6 +433,50 @@ Result<CommitInfo, StorageError> Storage::commit(const Sample& sample,
     return CommitInfo{envelope.sequence, envelope.message_id};
 }
 
+std::optional<StorageError> Storage::commit_events(std::span<const AnomalyEvent> events) {
+    if (events.empty()) {
+        return std::nullopt;
+    }
+    const std::scoped_lock lock(impl_->mutex);
+    Impl& impl = *impl_;
+    const auto fail = [&impl](StorageError error) {
+        impl.record_failure(error, false);
+        return std::optional<StorageError>(std::move(error));
+    };
+    std::vector<std::pair<const AnomalyEvent*, std::string>> payloads;
+    for (const AnomalyEvent& event : events) {
+        Serialised payload = serialize_anomaly(impl.options.gateway_id, event);
+        if (!payload.ok()) {
+            return fail(invalid_argument("anomaly: " + payload.error().message));
+        }
+        payloads.emplace_back(&event, std::move(payload).take_value());
+    }
+    sqlite3* db = impl.database.get();
+    if (auto error = sqlite::exec(db, "BEGIN IMMEDIATE")) {
+        return fail(std::move(*error));
+    }
+    const std::string created = format_utc_timestamp(impl.clock->now());
+    std::optional<StorageError> error;
+    for (const auto& [event, payload] : payloads) {
+        error = impl.insert_anomaly_row(*event, payload);
+        if (!error) {
+            error = impl.insert_outbox_row(event->event_id, impl.anomaly_topic(event->machine_id),
+                                           payload, created);
+        }
+        if (error) {
+            break;
+        }
+    }
+    if (!error) {
+        error = sqlite::exec(db, "COMMIT");
+    }
+    if (error) {
+        (void)sqlite::exec(db, "ROLLBACK");
+        return fail(std::move(*error));
+    }
+    impl.record_success();
+    return std::nullopt;
+}
 Result<std::vector<OutboxRecord>, StorageError> Storage::pending_outbox(std::size_t limit) {
     const std::scoped_lock lock(impl_->mutex);
     const sqlite::StatementUse use(impl_->select_pending.get());

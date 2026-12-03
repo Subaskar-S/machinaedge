@@ -82,6 +82,10 @@ class Storage {
     [[nodiscard]] Result<CommitInfo, StorageError> commit(const Sample& sample,
                                                           std::span<const AnomalyEvent> anomalies);
 
+    /// Store anomaly events that belong to no sample (stale data, communication loss) and their
+    /// outbox rows in one transaction. All or nothing. Storage health is updated like for
+    /// `commit`, but `dropped_samples` is not, because no sample was lost.
+    [[nodiscard]] std::optional<StorageError> commit_events(std::span<const AnomalyEvent> events);
     /// Unsent outbox rows, oldest first.
     [[nodiscard]] Result<std::vector<OutboxRecord>, StorageError> pending_outbox(std::size_t limit);
 

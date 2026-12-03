@@ -18,11 +18,14 @@ add_executable(machinaedge_core_tests
     test_id_generator.cpp
     test_libmodbus_transport.cpp
     test_machine_config.cpp
+    test_machine_worker.cpp
     test_messages.cpp
+    test_outbox_dispatcher.cpp
     test_poller.cpp
     test_register_codec.cpp
     test_rolling_stats.cpp
     test_source_guards.cpp
+    test_status_message.cpp
     test_storage.cpp
     test_storage_behaviour.cpp
     test_text_checks.cpp

@@ -91,29 +91,30 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
   - [x]* 6.8 Property test: a diagnosis is attached only if every condition of its rule is active in the window
     - _Requirements: 5A.1, 5A.3_
 
-- [ ] 7. Gateway runtime
-  - [ ] 7.1 `gateway` wiring, threads per machine, graceful shutdown, structured logs
+- [ ] 7. Gateway runtime (7.3 open)
+  - [x] 7.1 `gateway` wiring, threads per machine, graceful shutdown, structured logs
     - _Requirements: 2.1, 4.3_
-  - [ ] 7.2 End-to-end run: simulator to gateway to SQLite, verified with the read-only SQLite MCP
+  - [x] 7.2 End-to-end run: simulator to gateway to SQLite, verified with the read-only SQLite MCP
     - _Requirements: 2.1, 4.1_
   - [ ] 7.3 Dockerfile (multi-stage, ARM64 and x86_64)
+    - `edge/Dockerfile` is written but not built yet; build and run it once with the Compose stack (task 13)
     - _Requirements: 13.1_
 
-- [ ] 8. Checkpoint: pipeline works without MQTT
+- [x] 8. Checkpoint: pipeline works without MQTT
   - Run `make check` and the end-to-end run; fix anything red before continuing
 
-- [ ] 9. MQTT and durable outbox (C++)
-  - [ ] 9.1 Mosquitto configuration for the demo and Compose service
+- [x] 9. MQTT and durable outbox (C++)
+  - [x] 9.1 Mosquitto configuration for the demo and Compose service
     - _Requirements: 13.1_
-  - [ ] 9.2 `IMessageSink` and libmosquitto implementation (`mosquitto_reconnect_delay_set` exponential backoff, `on_publish` = PUBACK)
+  - [x] 9.2 `IMessageSink` and libmosquitto implementation (`mosquitto_reconnect_delay_set` exponential backoff, `on_publish` = PUBACK)
     - _Requirements: 6.2_
-  - [ ] 9.3 `outbox_dispatcher`: oldest first, QoS 1, mark sent only after ack
+  - [x] 9.3 `outbox_dispatcher`: oldest first, QoS 1, mark sent only after ack
     - _Requirements: 6.1, 6.4_
-  - [ ]* 9.4 Property test P6 (no sample lost across broker outages)
+  - [x]* 9.4 Property test P6 (no sample lost across broker outages)
     - _Requirements: 6.1, 6.3_
-  - [ ] 9.5 Retained connectivity status with outbox backlog
+  - [x] 9.5 Retained connectivity status with outbox backlog
     - _Requirements: 6.5_
-  - [ ] 9.6 Integration test: stop broker, produce samples, restart, assert all delivered
+  - [x] 9.6 Integration test: stop broker, produce samples, restart, assert all delivered
     - _Requirements: 14.4_
 
 - [ ] 10. Backend (FastAPI)

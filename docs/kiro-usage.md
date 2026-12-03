@@ -168,6 +168,22 @@ Config: `.kiro/settings/mcp.json`. Each server was started by a JSON-RPC `initia
 - Design decisions in Task 6: a `suspect` value is still compared with limits (a reading far beyond a critical limit
   must not be hidden) but never enters the baseline or the z-score; a diagnosis attaches to the event that completes a
   rule and the most specific matching rule wins.
+- Tasks 7 to 9 (gateway runtime, MQTT, outbox): 238 C++ tests. Real end-to-end tests (`tests/integration/test_gateway_end_to_end.py`)
+  run the gateway binary against the Python simulator and a real Mosquitto broker, read the database through a separate
+  read-only connection and validate every message with the JSON Schemas. One test kills the broker, lets the gateway keep
+  storing, restarts the broker and checks that every stored message reaches a subscriber.
+- Real bug found by that end-to-end test (2 failures in 8 runs, before the fix): the status snapshot was taken before the
+  publish. If the broker connection completed in between, a retained `reconnecting` status stayed on the broker for one
+  interval. Fix: build and publish the status only from a snapshot taken while connected, and announce a (re)connection
+  at once. A unit test for it fails when the fix is reverted, and 8 of 8 later end-to-end runs passed.
+- Real gap found by reading the design against the code: `Storage::commit` needed a sample, so `stale_data` and
+  `communication_loss` events (which have no sample) could not be stored. Added `Storage::commit_events`.
+- Mutation testing on the new modules (11 mutations): three survived at first (the result of `mark_sent` ignored, link-event
+  storage failure not logged, a prune cutoff in the future). Each now has a test; all 11 are killed.
+- One flaky test of my own: it asserted a backlog count that the dispatcher could already have drained. Removed the
+  assertion (the field is covered by its own serialiser test) and ran the file 12 times without failure.
+- `make linux-check` now builds a dependency image once and keeps the build directory in a named Docker volume: the first
+  run took 81 s, the next run 7 s and downloaded nothing.
 ## Limits and corrections encountered
 
 - Supervised mode refused to write JSON Schema files with a remote `$schema` URL. Work continued in Autopilot instead of

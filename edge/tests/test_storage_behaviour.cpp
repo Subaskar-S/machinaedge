@@ -160,6 +160,50 @@ TEST_F(StorageBehaviour, P7_SequenceNumbersStayStrictlyIncreasingAcrossRestartsA
               0);
 }
 
+// ---------------------------------------------------------------- events without a sample
+TEST_F(StorageBehaviour, CommitEventsStoresAnomaliesAndOutboxRowsWithoutATelemetryRow) {
+    auto storage = open();
+    ASSERT_NE(storage, nullptr);
+    machinaedge::AnomalyEvent event = make_anomaly(uuid_with_suffix(1));
+    event.kind = machinaedge::AnomalyKind::kCommunicationLoss;
+    event.metric.reset();
+    event.value.reset();
+    event.threshold.reset();
+    event.message = "Communication lost";
+    ASSERT_FALSE(storage->commit_events(std::vector{event}).has_value());
+    EXPECT_EQ(raw().integer("SELECT COUNT(*) FROM anomalies"), 1);
+    EXPECT_EQ(raw().integer("SELECT COUNT(*) FROM telemetry"), 0);
+    const auto pending = storage->pending_outbox(10);
+    ASSERT_TRUE(pending.ok());
+    ASSERT_EQ(pending.value().size(), 1U);
+    EXPECT_EQ(pending.value().front().topic, "machinaedge/machine-01/anomaly");
+    EXPECT_EQ(pending.value().front().message_id, event.event_id);
+}
+TEST_F(StorageBehaviour, CommitEventsIsAllOrNothingAndDoesNotCountADroppedSample) {
+    auto storage = open();
+    ASSERT_NE(storage, nullptr);
+    const std::vector events{make_anomaly(uuid_with_suffix(1)), make_anomaly(uuid_with_suffix(1))};
+    EXPECT_TRUE(storage->commit_events(events).has_value());  // duplicate event id
+    EXPECT_EQ(raw().integer("SELECT COUNT(*) FROM anomalies"), 0);
+    EXPECT_EQ(raw().integer("SELECT COUNT(*) FROM outbox"), 0);
+    EXPECT_EQ(storage->status().dropped_samples, 0U);
+}
+TEST_F(StorageBehaviour, CommitEventsWithNothingToStoreIsANoOp) {
+    auto storage = open();
+    ASSERT_NE(storage, nullptr);
+    EXPECT_FALSE(storage->commit_events({}).has_value());
+    EXPECT_EQ(raw().integer("SELECT COUNT(*) FROM outbox"), 0);
+}
+TEST_F(StorageBehaviour, CommitEventsRejectsAnEventThatBreaksTheContract) {
+    auto storage = open();
+    ASSERT_NE(storage, nullptr);
+    machinaedge::AnomalyEvent bad = make_anomaly(uuid_with_suffix(1));
+    bad.message.clear();
+    const auto error = storage->commit_events(std::vector{bad});
+    ASSERT_TRUE(error.has_value());
+    EXPECT_EQ(error->kind, machinaedge::StorageErrorKind::kInvalidArgument);
+    EXPECT_EQ(storage->status().state, machinaedge::StorageState::kOk);  // a caller error
+}
 // ---------------------------------------------------------------- outbox
 
 TEST_F(StorageBehaviour, OutboxIsReturnedOldestFirstAndHonoursTheLimit) {

@@ -56,6 +56,8 @@ shutdown). Each is constructed with its dependencies injected so it can be unit-
   by a mutex, so poller threads and the outbox dispatcher can share one connection.
 - `commit(sample, anomalies)` writes the telemetry row, anomaly rows and one outbox row per message inside one
   `BEGIN IMMEDIATE` transaction. Any failure rolls everything back.
+- `commit_events(events)` stores anomalies that belong to no sample (`stale_data`, `communication_loss`) with their outbox
+  rows in one transaction; it does not count a dropped sample.
 - Sequence numbers are per `(gateway_id, machine_id)`. A number is consumed even when the commit fails, so a lost sample
   leaves a visible gap. After a restart the counter resumes at `MAX(sequence) + 1`.
 - Health: `ok`, `degraded` (database locked, transient) and `failed` (disk full, I/O error, corruption). A caller error

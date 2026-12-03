@@ -74,12 +74,13 @@ py-test: ## pytest (unit + contract tests)
 integration-test: cpp-test ## Real C++ client vs real simulator; C++ output vs JSON Schemas (no mocks)
 	$(UV) pytest -m integration tests/integration
 
-linux-check: ## Build and test the C++ code on Ubuntu 24.04 (GCC 13, libmodbus 3.1) like CI does; needs Docker
-	docker run --rm -v "$(CURDIR)":/src:ro ubuntu:24.04 bash -lc 'set -e; export DEBIAN_FRONTEND=noninteractive; \
-	  apt-get update -qq >/dev/null && apt-get install -y -qq ninja-build cmake pkg-config g++ libgtest-dev \
-	  nlohmann-json3-dev libmodbus-dev libsqlite3-dev >/dev/null; mkdir -p /work && cp -r /src/. /work/ && cd /work && rm -rf build && \
+LINUX_CI_IMAGE := machinaedge-linux-ci:2
+LINUX_CI_VOLUME := machinaedge-linux-build
+linux-check: ## Build and test the C++ code on Ubuntu 24.04 (GCC 13) like CI; needs Docker. Image and build cache are reused
+	@docker image inspect $(LINUX_CI_IMAGE) >/dev/null 2>&1 || docker build -q -t $(LINUX_CI_IMAGE) -f tools/linux-ci.Dockerfile tools
+	docker run --rm -v "$(CURDIR)":/src:ro -v $(LINUX_CI_VOLUME):/work/build $(LINUX_CI_IMAGE) bash -lc 'set -e; \
+	  rsync -a --delete --exclude /build --exclude .git --exclude node_modules --exclude .venv /src/ /work/ && cd /work && \
 	  cmake --preset ci >/dev/null && cmake --build --preset ci && ctest --preset ci'
-
 contracts-test: ## Contract tests only (Python and TypeScript)
 	$(UV) pytest tests/contracts
 	pnpm --filter @machinaedge/contracts test
