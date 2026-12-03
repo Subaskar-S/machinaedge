@@ -300,6 +300,10 @@ class AnomaliesResponse(ApiModel):
 class DatabaseStatus(ApiModel):
     state: ServiceState
     telemetry_rows: NonNegativeInt | None = None
+    #: Stored on the gateway and not yet acknowledged by the broker. Read from the database, so it
+    #: is still true while the broker is down and the gateway cannot report it.
+    outbox_pending: NonNegativeInt | None = None
+    last_telemetry_at: TimestampUtc | None = None
 
 
 class BackendMqttStatus(ApiModel):

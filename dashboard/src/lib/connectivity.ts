@@ -43,8 +43,13 @@ export function deriveChain({ status, statusError, connection }: ConnectivityInp
   const report = gateway?.state === "online" ? gateway.status : undefined;
 
   // Machines: only the gateway can see them, so they are unknown while it is not reporting.
+  const storing = gatewayStoringSilently(status);
+  const queued = outboxBacklog(status);
+  const queuedText = queued > 0 ? ` · ${plural(queued, "record")} queued` : "";
   let machines: ChainNode;
-  if (report === undefined) {
+  if (report === undefined && storing) {
+    machines = { id: "machines", label: "Machines", tone: "ok", detail: "Samples arriving" };
+  } else if (report === undefined) {
     machines = { id: "machines", label: "Machines", tone: "unknown", detail: "Not reported" };
   } else {
     const links = report.machine_links;
@@ -66,6 +71,8 @@ export function deriveChain({ status, statusError, connection }: ConnectivityInp
       tone: "unknown",
       detail: "Waiting for its status",
     };
+  } else if (storing) {
+    gatewayNode = { id: "gateway", label: "Gateway", tone: "ok", detail: "Storing locally" };
   } else if (gateway.state === "offline") {
     gatewayNode = {
       id: "gateway",
@@ -89,7 +96,15 @@ export function deriveChain({ status, statusError, connection }: ConnectivityInp
   }
 
   let broker: ChainNode;
-  if (report === undefined) {
+  if (report === undefined && storing && status !== null) {
+    const back = status.mqtt.state === "connected";
+    broker = {
+      id: "broker",
+      label: "MQTT broker",
+      tone: back ? "warn" : "bad",
+      detail: `${back ? "Reconnected" : "Unreachable"}${queuedText}`,
+    };
+  } else if (report === undefined) {
     broker = { id: "broker", label: "MQTT broker", tone: "unknown", detail: "Not reported" };
   } else {
     const pending = report.mqtt.outbox_pending;
@@ -126,7 +141,12 @@ export function deriveChain({ status, statusError, connection }: ConnectivityInp
   } else if (status.database.state !== "ok") {
     backend = { id: "backend", label: "Backend", tone: "warn", detail: "Database unavailable" };
   } else if (status.mqtt.state !== "connected") {
-    backend = { id: "backend", label: "Backend", tone: "warn", detail: "Live feed link down" };
+    backend = {
+      id: "backend",
+      label: "Backend",
+      tone: "warn",
+      detail: storing ? "Live feed paused" : "Live feed link down",
+    };
   } else if (connection !== "live") {
     backend = { id: "backend", label: "Backend", tone: "warn", detail: "Reconnecting live feed" };
   } else {
@@ -138,8 +158,26 @@ export function deriveChain({ status, statusError, connection }: ConnectivityInp
 
 /** Records that are stored on the gateway but not yet acknowledged by the broker, if it reports them. */
 export function outboxBacklog(status: StatusResponse | null): number {
+  // The database is read directly, so its count is true even while the broker is down and the
+  // gateway cannot publish its own report.
+  const fromDatabase = status?.database.outbox_pending ?? 0;
   const gateway = status?.gateway;
-  return gateway?.state === "online" ? (gateway.status?.mqtt.outbox_pending ?? 0) : 0;
+  const reported = gateway?.state === "online" ? (gateway.status?.mqtt.outbox_pending ?? 0) : 0;
+  return Math.max(fromDatabase, reported);
+}
+
+/**
+ * The gateway sends its status over MQTT, so it falls silent whenever the broker is out. Its
+ * database is read directly: while that still receives samples, the gateway and the machines are
+ * fine and only the way to the backend is cut.
+ */
+export const DATABASE_FRESH_MS = 15_000;
+export function gatewayStoringSilently(status: StatusResponse | null): boolean {
+  if (status === null || status.gateway.state !== "offline" || status.database.state !== "ok") {
+    return false;
+  }
+  const last = status.database.last_telemetry_at;
+  return last !== undefined && Date.parse(status.timestamp) - Date.parse(last) <= DATABASE_FRESH_MS;
 }
 
 export function deriveNotices(input: ConnectivityInput): Notice[] {
@@ -163,7 +201,19 @@ export function deriveNotices(input: ConnectivityInput): Notice[] {
   }
 
   const gateway = status?.gateway;
-  if (gateway?.state === "offline") {
+  if (gatewayStoringSilently(status) && status !== null) {
+    const pending = outboxBacklog(status);
+    const stored = pending > 0 ? ` ${plural(pending, "record")} stored safely on the gateway.` : "";
+    notices.push({
+      id: "offline-first",
+      tone: "warn",
+      title: status.mqtt.state === "connected" ? "Catching up" : "Running offline",
+      text:
+        status.mqtt.state === "connected"
+          ? `The broker is back and the gateway is storing normally.${stored} Waiting for its next status.`
+          : `The broker is unreachable. The gateway keeps collecting.${stored} The live view is paused until the broker returns.`,
+    });
+  } else if (gateway?.state === "offline") {
     notices.push({
       id: "gateway",
       tone: "bad",

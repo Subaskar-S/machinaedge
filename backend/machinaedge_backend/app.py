@@ -247,7 +247,12 @@ def _add_read_routes(app: FastAPI) -> None:
     def status(runtime: RuntimeDep) -> JSONResponse:
         """Connectivity as the backend sees it: database, broker and the gateway's own report."""
         try:
-            database = DatabaseStatus(state="ok", telemetry_rows=runtime.database.telemetry_rows())
+            database = DatabaseStatus(
+                state="ok",
+                telemetry_rows=runtime.database.telemetry_rows(),
+                outbox_pending=runtime.database.outbox_pending(),
+                last_telemetry_at=runtime.database.last_telemetry_at(),
+            )
         except DatabaseUnavailableError:
             database = DatabaseStatus(state="unavailable")
         report = StatusResponse(

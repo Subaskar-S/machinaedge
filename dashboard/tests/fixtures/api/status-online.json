@@ -1,6 +1,8 @@
 {
   "backend": "ok",
   "database": {
+    "last_telemetry_at": "2026-12-04T10:00:05.000Z",
+    "outbox_pending": 0,
     "state": "ok",
     "telemetry_rows": 9
   },

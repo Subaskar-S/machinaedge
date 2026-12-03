@@ -355,7 +355,9 @@ def test_status_reports_database_broker_and_an_unknown_gateway(
     _fill(gateway_db, 2)
     body = make_client().get("/api/status").json()
     assert body["backend"] == "ok"
-    assert body["database"] == {"state": "ok", "telemetry_rows": 2}
+    assert body["database"]["state"] == "ok"
+    assert body["database"]["telemetry_rows"] == 2
+    assert body["database"]["outbox_pending"] == 0
     assert body["mqtt"]["state"] == "disconnected"  # no MACHINAEDGE_MQTT_HOST in the tests
     assert body["gateway"] == {"state": "unknown"}
 
@@ -473,3 +475,16 @@ def test_a_page_that_ends_exactly_at_the_limit_has_no_cursor_and_one_more_row_ha
     ).json()
     assert [i["sequence"] for i in rest["items"]] == [4]
     assert rest["next_cursor"] is None
+
+
+def test_status_counts_records_stored_but_not_yet_acknowledged_by_the_broker(
+    gateway_db: GatewayDb, make_client: ClientFactory
+) -> None:
+    """The gateway cannot report its backlog while the broker is down; the database still can."""
+    _fill(gateway_db, 3)
+    gateway_db.add_outbox("m-1", sent=True)
+    gateway_db.add_outbox("m-2", sent=False)
+    gateway_db.add_outbox("m-3", sent=False)
+    database = make_client().get("/api/status").json()["database"]
+    assert database["outbox_pending"] == 2
+    assert database["last_telemetry_at"] == stamp(2000)

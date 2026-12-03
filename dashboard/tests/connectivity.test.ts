@@ -60,6 +60,7 @@ describe("deriveChain", () => {
     const status = withGateway((s) => {
       s.gateway.state = "offline";
       s.gateway.age_seconds = 42;
+      s.database.last_telemetry_at = "2020-01-01T00:00:00.000Z"; // nothing is being stored either
     });
     const input = base({ status });
     expect(nodeOf(input, "machines")?.tone).toBe("unknown");
@@ -161,6 +162,7 @@ describe("deriveNotices", () => {
     const status = withGateway((s) => {
       s.gateway.state = "offline";
       s.gateway.age_seconds = 30;
+      s.database.last_telemetry_at = "2020-01-01T00:00:00.000Z"; // nothing is being stored either
     });
     const ids = deriveNotices(base({ status, connection: "reconnecting", invalidFrames: 2 })).map(
       (n) => n.id,
@@ -178,6 +180,86 @@ describe("deriveNotices", () => {
   it("pluralises correctly", () => {
     expect(deriveNotices(base({ invalidFrames: 1 }))[0]?.text).toBe(
       "1 live message did not match the data contract and was discarded.",
+    );
+  });
+});
+
+describe("the gateway is silent but still storing", () => {
+  const base = StatusResponse.parse(fixture("status-online"));
+  const status = (overrides: Record<string, unknown>) =>
+    StatusResponse.parse({
+      ...base,
+      database: { state: "ok", telemetry_rows: 10, ...(overrides["database"] as object) },
+      mqtt: { state: "reconnecting" },
+      gateway: { state: "offline", age_seconds: 40 },
+    });
+
+  it("shows the stored backlog from the database and says the gateway is not lost", () => {
+    const input = status({
+      database: { outbox_pending: 42, last_telemetry_at: base.timestamp },
+    });
+    expect(outboxBacklog(input)).toBe(42);
+    const notices = deriveNotices({
+      status: input,
+      statusError: null,
+      connection: "live",
+      invalidFrames: 0,
+    });
+    expect(notices.map((notice) => notice.id)).toEqual(["offline-first"]);
+    expect(notices[0]?.text).toContain("42 records");
+  });
+
+  it("still reports a silent gateway when the database is not receiving samples either", () => {
+    const input = status({
+      database: { outbox_pending: 0, last_telemetry_at: "2020-01-01T00:00:00.000Z" },
+    });
+    const notices = deriveNotices({
+      status: input,
+      statusError: null,
+      connection: "live",
+      invalidFrames: 0,
+    });
+    expect(notices.map((notice) => notice.id)).toEqual(["gateway"]);
+  });
+});
+
+describe("chain while only the broker is out", () => {
+  const base2 = StatusResponse.parse(fixture("status-online"));
+  const outage = StatusResponse.parse({
+    ...base2,
+    database: {
+      state: "ok",
+      telemetry_rows: 10,
+      outbox_pending: 90,
+      last_telemetry_at: base2.timestamp,
+    },
+    mqtt: { state: "reconnecting" },
+    gateway: { state: "offline", age_seconds: 70 },
+  });
+  const input = {
+    status: outage,
+    statusError: null,
+    connection: "live",
+    invalidFrames: 0,
+  } as const;
+
+  it("blames the broker, not the gateway or the machines", () => {
+    const nodes = Object.fromEntries(deriveChain(input).map((node) => [node.id, node]));
+    expect(nodes["machines"]).toMatchObject({ tone: "ok", detail: "Samples arriving" });
+    expect(nodes["gateway"]).toMatchObject({ tone: "ok", detail: "Storing locally" });
+    expect(nodes["broker"]).toMatchObject({
+      tone: "bad",
+      detail: "Unreachable · 90 records queued",
+    });
+    expect(nodes["backend"]).toMatchObject({ detail: "Live feed paused" });
+  });
+
+  it("says it is catching up once the broker is back but the status is still old", () => {
+    const back = StatusResponse.parse({ ...outage, mqtt: { state: "connected" } });
+    const [notice] = deriveNotices({ ...input, status: back });
+    expect(notice).toMatchObject({ id: "offline-first", title: "Catching up" });
+    expect(deriveChain({ ...input, status: back }).find((n) => n.id === "broker")?.tone).toBe(
+      "warn",
     );
   });
 });

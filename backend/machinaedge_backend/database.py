@@ -74,6 +74,22 @@ class GatewayDatabase:
             row = connection.execute("SELECT COUNT(*) FROM telemetry").fetchone()
             return int(row[0])
 
+    def outbox_pending(self) -> int | None:
+        """Rows stored but not yet acknowledged by the broker; None without an outbox table."""
+        with self._connect() as connection:
+            try:
+                row = connection.execute(
+                    "SELECT COUNT(*) FROM outbox WHERE sent_utc IS NULL"
+                ).fetchone()
+            except sqlite3.OperationalError:
+                return None
+            return int(row[0])
+
+    def last_telemetry_at(self) -> str | None:
+        with self._connect() as connection:
+            row = connection.execute("SELECT MAX(ts_utc) FROM telemetry").fetchone()
+            return None if row[0] is None else str(row[0])
+
     def machines(self) -> list[MachineRow]:
         with self._connect() as connection:
             rows = connection.execute(

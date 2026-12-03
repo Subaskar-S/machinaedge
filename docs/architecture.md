@@ -82,7 +82,7 @@ shutdown). Each is constructed with its dependencies injected so it can be unit-
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/health` | Liveness, independent of database and broker |
-| `GET /api/status` | Database, broker and the gateway's own report (`online` while its status is fresher than 15 s) |
+| `GET /api/status` | Database (rows, `outbox_pending`, `last_telemetry_at`, read directly so they stay true while the broker is down), broker and the gateway's own report (`online` while its status is fresher than 15 s) |
 | `GET /api/machines`, `/api/telemetry/latest` | Machines with link state; newest sample per machine |
 | `GET /api/telemetry/history` | `machine_id`, `from`, `to`, `limit` (1-1000), `cursor`; ascending, inclusive range |
 | `GET /api/anomalies` | Filters `machine_id`, `severity`, `from`, `to`, `limit`, `order` |

@@ -31,6 +31,10 @@ CREATE TABLE anomalies (
     payload_json TEXT NOT NULL
 ) STRICT;
 CREATE INDEX idx_anomalies_machine_ts ON anomalies (machine_id, ts_utc);
+CREATE TABLE outbox (
+    id INTEGER PRIMARY KEY, message_id TEXT NOT NULL UNIQUE, topic TEXT NOT NULL,
+    payload_json TEXT NOT NULL, created_utc TEXT NOT NULL, sent_utc TEXT
+) STRICT;
 """
 
 
@@ -154,6 +158,15 @@ class GatewayDb:
                 document["timestamp"],
                 json.dumps(document),
             ),
+        )
+        self._connection.commit()
+
+    def add_outbox(self, message_id: str, sent: bool) -> None:
+        """One outbox row; `sent` rows were acknowledged by the broker."""
+        self._connection.execute(
+            "INSERT INTO outbox (message_id, topic, payload_json, created_utc, sent_utc)"
+            " VALUES (?, 'machinaedge/machine-01/telemetry', '{}', ?, ?)",
+            (message_id, stamp(0), stamp(1) if sent else None),
         )
         self._connection.commit()
 

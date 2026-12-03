@@ -65,6 +65,8 @@ export const StatusResponse = z.strictObject({
   database: z.strictObject({
     state: z.enum(["ok", "unavailable"]),
     telemetry_rows: z.number().int().nonnegative().optional(),
+    outbox_pending: z.number().int().nonnegative().optional(),
+    last_telemetry_at: TimestampUtc.optional(),
   }),
   mqtt: z.strictObject({
     state: z.enum(["connected", "reconnecting", "disconnected"]),
