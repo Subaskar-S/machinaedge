@@ -9,7 +9,13 @@ requires-python = ">=3.12,<3.13"
 dependencies = []
 
 [dependency-groups]
+simulator = [
+  "aiohttp>=3.10",
+  "pymodbus>=3.7",
+  "pytest-asyncio>=1.5.0",
+]
 dev = [
+  {include-group = "simulator"},
   "clang-format==22.1.8",
   "clang-tidy==22.1.8",
   "hypothesis>=6.100",
@@ -30,12 +36,15 @@ package = false
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+src = ["simulator", "backend", "ai"]
 extend-exclude = ["build", "dashboard", "node_modules"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N", "S", "C4", "SIM", "PT", "RUF", "T20"]
 
 [tool.ruff.lint.per-file-ignores]
+# The simulator needs seedable pseudo-random noise, not cryptographic randomness.
+"simulator/**" = ["S311"]
 "**/tests/**" = ["S101"]
 "tests/**" = ["S101"]
 
@@ -43,7 +52,7 @@ select = ["E", "F", "I", "B", "UP", "N", "S", "C4", "SIM", "PT", "RUF", "T20"]
 python_version = "3.12"
 strict = true
 # Add "simulator", "backend", "ai" here when each contains Python code.
-files = ["tests"]
+files = ["tests", "simulator"]
 mypy_path = ["simulator", "backend", "ai"]
 explicit_package_bases = true
 exclude = ["node_modules", "build", "\\.venv"]
@@ -51,6 +60,8 @@ exclude = ["node_modules", "build", "\\.venv"]
 [tool.pytest.ini_options]
 testpaths = ["tests", "simulator/tests", "backend/tests", "ai/tests"]
 addopts = "-ra --strict-markers --import-mode=importlib"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["simulator", "backend", "ai"]
 markers = [
   "integration: needs the Docker Compose stack to be running",

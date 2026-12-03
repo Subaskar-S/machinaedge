@@ -71,9 +71,13 @@ Contiguous registers are read in one request (at most 125 registers per request)
 | Value outside `valid_min`/`valid_max` | Store the sample with `quality: "suspect"`. Exclude from anomaly baseline. Never silently clamp. |
 | No successful read for `3 * poll_interval_ms` | `stale_data` anomaly. |
 
-## Reference simulator register map (proposed, confirmed in the M1 spec)
+## Reference simulator register maps
 
-Unit id 1, holding registers, function code 3, `address_convention: pdu`, `uint16`.
+One Modbus TCP port (5020) serves both simulated machines, selected by unit id, like a serial-to-TCP gateway.
+Both blocks are read-only. Function codes 3 and 4 return the same registers. Reading outside a block returns
+exception 2 (Illegal Data Address) and any write is rejected with the same exception.
+
+### machine-01 (unit id 1): scaled `uint16`, `address_convention: pdu`
 
 | PDU | Metric | Scale | Unit | Example raw -> value |
 |---|---|---|---|---|
@@ -83,3 +87,29 @@ Unit id 1, holding registers, function code 3, `address_convention: pdu`, `uint1
 | 3 | motor_speed | 1 | rpm | 1450 -> 1450 |
 | 4 | current | 0.1 | ampere | 84 -> 8.4 |
 | 5 | voltage | 0.1 | volt | 2300 -> 230.0 |
+
+### legacy-press-02 (unit id 3): `float32`, little word order ("CDAB")
+
+The manual lists these as Modicon references. The gateway config uses `address_convention: modicon_4xxxx`.
+
+| Manual reference | PDU | Metric | Type | Word order | Unit |
+|---|---|---|---|---|---|
+| 40001 | 0 | temperature | float32 | little | celsius |
+| 40003 | 2 | pressure | float32 | little | bar |
+| 40005 | 4 | vibration | float32 | little | mm/s |
+| 40007 | 6 | motor_speed | uint16 (scale 1) | n/a | rpm |
+
+Example: 58.0 is IEEE 754 `0x42680000`. With little word order the device sends the low word first, so the
+registers read `[0x0000, 0x4268]` (decimal `[0, 17000]`).
+
+## Simulator control interface (port 5021, internal network only)
+
+| Method and path | Purpose |
+|---|---|
+| `GET /health` | Liveness |
+| `GET /machines` | Mode and noise-free values per machine |
+| `POST /machines/{machine_id}/fault` | Body `{"fault": "bearing_wear", "ramp_seconds": 8}` |
+| `DELETE /machines/{machine_id}/fault` | Return to normal |
+
+Faults: machine-01 `bearing_wear`, `overheating`, `pressure_loss`. legacy-press-02 `bearing_wear`, `overheating`.
+The mode is never exposed through Modbus registers. Errors use the `error-response.v1` body.

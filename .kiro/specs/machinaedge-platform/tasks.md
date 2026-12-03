@@ -10,19 +10,22 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
   - Steering, hooks, custom agents, MCP, CI workflow
   - _Requirements: 14.5_
 
-- [ ] 2. Industrial machine simulator (Python)
-  - [ ] 2.1 Signal model with normal noise and fault profiles (bearing damage, overheating, pressure loss)
+- [x] 2. Industrial machine simulator (Python)
+  - [x] 2.1 Signal model with normal noise and fault profiles (bearing damage, overheating, pressure loss)
     - Pure functions driven by an injected clock and seeded random source
     - _Requirements: 1.2, 1.3, 1.4_
-  - [ ] 2.2 Modbus TCP server with register map from `docs/modbus-conventions.md`
+  - [x] 2.2 Modbus TCP server with register map from `docs/modbus-conventions.md`
     - pymodbus, configurable port, unit id
     - _Requirements: 1.1_
-  - [ ] 2.3 Control interface for fault inject and clear on port 5021
+  - [x] 2.3 Control interface for fault inject and clear on port 5021
     - Mode never exposed through Modbus registers
     - _Requirements: 1.3, 1.5_
-  - [ ] 2.4 Unit tests with a pymodbus client against the running server
+  - [x] 2.4 Unit tests with a pymodbus client against the running server
     - _Requirements: 1.1, 1.3_
-  - [ ]* 2.5 Property test: for any seed and fault, signals stay inside physical bounds
+  - [x] 2.5 Second "legacy" machine: float32, little word order, Modicon `4xxxx` references, own unit id
+    - Two machine profiles served from one process on separate ports
+    - _Requirements: 1.6_
+  - [x]* 2.6 Property test: for any seed and fault, signals stay inside physical bounds
     - _Requirements: 1.2_
 
 - [ ] 3. Gateway codec and configuration (C++)
@@ -81,6 +84,12 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
     - _Requirements: 5.5_
   - [ ] 6.6 Test that detection works with no network access at all
     - _Requirements: 5.6_
+  - [ ] 6.7 Rule-based diagnosis engine reading `diagnosis_rules` from config, attaching `diagnosis` to anomalies
+    - Bearing wear (vibration high, temperature high, motor speed low) and pressure loss rules as shipped defaults
+    - No match means no diagnosis
+    - _Requirements: 5A.1, 5A.2, 5A.3, 5A.4, 5A.5_
+  - [ ]* 6.8 Property test: a diagnosis is attached only if every condition of its rule is active in the window
+    - _Requirements: 5A.1, 5A.3_
 
 - [ ] 7. Gateway runtime
   - [ ] 7.1 `gateway` wiring, threads per machine, graceful shutdown, structured logs
@@ -96,7 +105,7 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
 - [ ] 9. MQTT and durable outbox (C++)
   - [ ] 9.1 Mosquitto configuration for the demo and Compose service
     - _Requirements: 13.1_
-  - [ ] 9.2 `IMessageSink` and Paho implementation with reconnect backoff
+  - [ ] 9.2 `IMessageSink` and libmosquitto implementation (`mosquitto_reconnect_delay_set` exponential backoff, `on_publish` = PUBACK)
     - _Requirements: 6.2_
   - [ ] 9.3 `outbox_dispatcher`: oldest first, QoS 1, mark sent only after ack
     - _Requirements: 6.1, 6.4_
@@ -149,8 +158,15 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
     - _Requirements: 13.2, 13.5_
   - [ ] 13.3 Integration test: inject fault, assert anomaly reaches the API
     - _Requirements: 14.3_
-  - [ ] 13.4 Playwright demo scenarios: normal, fault, broker outage, replay
+  - [ ] 13.4 Playwright demo scenarios, automated: normal, fault, broker outage. Replay is shown in the video
     - _Requirements: 9.3, 14.3, 14.4_
+  - [ ] 13.5 `make demo`: start stack, seed 10 minutes of history through the real simulator and gateway, open dashboard
+    - _Requirements: 13.6, 13.7_
+  - [ ] 13.6 Caddy reverse proxy profile and a public demo VM with HTTPS, only after 13.1 to 13.5 pass locally (ADR 0002)
+    - Modbus and control ports not published, fault endpoints rate limited
+    - _Requirements: 13.3_
+  - [ ] 13.7 `make bench`: samples per second, p99 poll-to-commit latency, resident memory, binary size
+    - _Requirements: 14.6_
 
 - [ ] 14. AI features (optional, after the core works)
   - [ ] 14.1 PDF text extraction and register proposal prompt with strict JSON output
@@ -169,5 +185,7 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
     - _Requirements: 13.5_
   - [ ] 15.2 `docs/kiro-usage.md` completed with real evidence
   - [ ] 15.3 Demo video under 3 minutes, public YouTube link
-  - [ ] 15.4 Final `make check` and `docker compose up --build` from a clean clone
+  - [ ] 15.4 Bonus entries: blog post (published during the submission period, mentions Kiroween 2026) and a social post with #KiroweenHackathon26
+  - [x] 15.5 Roadmap document for the items deliberately not built (cloud hybrid, TLS to a cloud broker, PostgreSQL)
+  - [ ] 15.6 Final `make check` and `docker compose up --build` from a clean clone
     - _Requirements: 13.1, 14.5_

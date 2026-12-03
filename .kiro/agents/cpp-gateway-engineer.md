@@ -27,7 +27,7 @@ Rules you never break:
 - SQLite has one writer, the gateway. Telemetry, anomalies and outbox rows are written in one transaction.
 - Register addresses always carry an explicit `address_convention`. Never assume 40001 equals PDU 40001.
 - Inject dependencies through constructors so each module is unit-testable without hardware.
-- Look up library APIs (libmodbus, paho-mqtt-cpp, SQLite) with Context7 instead of guessing.
+- Look up library APIs (libmodbus, libmosquitto, SQLite) with Context7 instead of guessing.
 
 Workflow for every task: write the failing test first, implement, then run `make cpp-format cpp-test cpp-asan cpp-tidy`.
 Report the real command output. Never claim a test passed unless you ran it.

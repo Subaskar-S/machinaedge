@@ -62,10 +62,12 @@ def test_invalid_example_is_rejected(example: Path) -> None:
 
 
 EXPECTED_REASON = {
+    "anomaly-event.diagnosis-without-evidence.json": "should be non-empty",
     "anomaly-event.threshold-without-limit.json": "'threshold' is a required property",
     "connectivity-status.bad-state.json": "'online' is not one of",
     "error-response.missing-code.json": "'code' is a required property",
     "machine-config.ai-unapproved.json": "'approved_by' is a required property",
+    "machine-config.single-condition-rule.json": "is too short",
     "machine-config.write-function-code.json": "6 is not one of [3, 4]",
     "machine-config.zero-scale.json": "should not be valid under",
     "telemetry.missing-metric.json": "'motor_speed' is a required property",

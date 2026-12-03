@@ -67,7 +67,7 @@ shutdown). Each is constructed with its dependencies injected so it can be unit-
 | Build | CMake >= 3.25, Ninja, Apple Clang / GCC / Clang with C++20 |
 | Modbus | libmodbus |
 | Storage | SQLite3 (WAL) |
-| MQTT (C++) | paho-mqtt-cpp (decision recorded in ADR when implemented) |
+| MQTT (C++) | libmosquitto (ADR 0002) |
 | JSON (C++) | nlohmann/json |
 | Tests | GoogleTest, pytest, Hypothesis, Vitest |
 | Backend | FastAPI, Pydantic, paho-mqtt or aiomqtt |
@@ -78,7 +78,7 @@ shutdown). Each is constructed with its dependencies injected so it can be unit-
 | Risk | Mitigation |
 |---|---|
 | SQLite WAL shared between containers breaks on macOS bind mounts | Named Docker volume, single writer, read-only readers |
-| libmodbus or Paho missing or slow to build in Docker on ARM64 | Multi-stage Dockerfile, build early in Phase 2 |
+| libmodbus or libmosquitto missing or slow to build in Docker on ARM64 | Multi-stage Dockerfile, build early in Phase 2 |
 | Mosquitto 2.x rejects anonymous clients by default | Explicit `mosquitto.conf` for the demo, documented |
 | Register address off-by-one (40001 vs 0) | Mandatory `address_convention`, conversion unit tests |
 | Duplicate or reordered MQTT deliveries | `message_id` de-duplication, `sequence` |

@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "event_id": "0b9d4e0a-1c2d-4e3f-8a4b-5c6d7e8f9a05",
+  "gateway_id": "gateway-01",
+  "machine_id": "machine-01",
+  "timestamp": "2026-12-04T10:30:12Z",
+  "kind": "threshold_high",
+  "severity": "critical",
+  "metric": "vibration",
+  "value": 9.5,
+  "unit": "mm/s",
+  "threshold": 8.0,
+  "message": "Vibration too high",
+  "diagnosis": {
+    "rule_id": "bearing_wear",
+    "likely_cause": "Motor bearing wear suspected",
+    "recommended_inspection": "Inspect bearings",
+    "evidence": []
+  }
+}

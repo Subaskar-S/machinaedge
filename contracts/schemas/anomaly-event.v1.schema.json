@@ -16,11 +16,21 @@
     "message"
   ],
   "properties": {
-    "schema_version": { "$ref": "common.v1.schema.json#/$defs/schema_version" },
-    "event_id": { "$ref": "common.v1.schema.json#/$defs/uuid" },
-    "gateway_id": { "$ref": "common.v1.schema.json#/$defs/identifier" },
-    "machine_id": { "$ref": "common.v1.schema.json#/$defs/identifier" },
-    "timestamp": { "$ref": "common.v1.schema.json#/$defs/timestamp_utc" },
+    "schema_version": {
+      "$ref": "common.v1.schema.json#/$defs/schema_version"
+    },
+    "event_id": {
+      "$ref": "common.v1.schema.json#/$defs/uuid"
+    },
+    "gateway_id": {
+      "$ref": "common.v1.schema.json#/$defs/identifier"
+    },
+    "machine_id": {
+      "$ref": "common.v1.schema.json#/$defs/identifier"
+    },
+    "timestamp": {
+      "$ref": "common.v1.schema.json#/$defs/timestamp_utc"
+    },
     "kind": {
       "enum": [
         "threshold_high",
@@ -30,39 +40,98 @@
         "communication_loss"
       ]
     },
-    "severity": { "$ref": "common.v1.schema.json#/$defs/severity" },
+    "severity": {
+      "$ref": "common.v1.schema.json#/$defs/severity"
+    },
     "metric": {
       "description": "Absent for machine-level events such as communication_loss.",
       "$ref": "common.v1.schema.json#/$defs/metric_name"
     },
-    "value": { "type": "number" },
-    "unit": { "$ref": "common.v1.schema.json#/$defs/unit" },
+    "value": {
+      "type": "number"
+    },
+    "unit": {
+      "$ref": "common.v1.schema.json#/$defs/unit"
+    },
     "threshold": {
       "description": "The configured limit that was crossed (threshold_* kinds only).",
       "type": "number"
     },
-    "baseline_mean": { "type": "number" },
-    "baseline_stddev": { "type": "number", "minimum": 0 },
-    "z_score": { "type": "number" },
-    "message": { "type": "string", "minLength": 1, "maxLength": 500 },
-    "resolved_at": { "$ref": "common.v1.schema.json#/$defs/timestamp_utc" }
+    "baseline_mean": {
+      "type": "number"
+    },
+    "baseline_stddev": {
+      "type": "number",
+      "minimum": 0
+    },
+    "z_score": {
+      "type": "number"
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "resolved_at": {
+      "$ref": "common.v1.schema.json#/$defs/timestamp_utc"
+    },
+    "diagnosis": {
+      "description": "Advisory likely cause from the edge rule engine. Never triggers an action. Absent when no rule matches.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_id", "likely_cause", "recommended_inspection", "evidence"],
+      "properties": {
+        "rule_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,63}$"
+        },
+        "likely_cause": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "recommended_inspection": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
   },
   "allOf": [
     {
       "if": {
         "properties": {
-          "kind": { "enum": ["threshold_high", "threshold_low", "statistical_outlier"] }
+          "kind": {
+            "enum": ["threshold_high", "threshold_low", "statistical_outlier"]
+          }
         },
         "required": ["kind"]
       },
-      "then": { "required": ["metric", "value", "unit"] }
+      "then": {
+        "required": ["metric", "value", "unit"]
+      }
     },
     {
       "if": {
-        "properties": { "kind": { "enum": ["threshold_high", "threshold_low"] } },
+        "properties": {
+          "kind": {
+            "enum": ["threshold_high", "threshold_low"]
+          }
+        },
         "required": ["kind"]
       },
-      "then": { "required": ["threshold"] }
+      "then": {
+        "required": ["threshold"]
+      }
     }
   ]
 }

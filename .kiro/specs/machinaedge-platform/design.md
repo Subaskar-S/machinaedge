@@ -26,7 +26,7 @@ dashboard, replay, AI features, Compose integration.
 | `poller` | Per machine loop: read, decode, build sample, backoff on failure | `IModbusTransport`, clock |
 | `anomaly_detector` | Threshold and rolling z-score (Welford over a window), excursion de-bouncing | clock |
 | `storage` | SQLite schema, transactional write of sample, anomalies, outbox | sqlite3 |
-| `mqtt_publisher` | Paho client behind `IMessageSink`, reconnect with backoff | broker |
+| `mqtt_publisher` | libmosquitto client behind `IMessageSink`, built-in reconnect backoff | broker |
 | `outbox_dispatcher` | Drain outbox oldest first, mark sent on ack | `IMessageSink`, storage |
 | `status_reporter` | Build and publish connectivity status | all of the above |
 | `gateway` | Wiring, threads, graceful shutdown | everything |

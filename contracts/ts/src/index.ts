@@ -66,6 +66,14 @@ export const AnomalyEvent = z
     baseline_stddev: z.number().nonnegative().optional(),
     z_score: z.number().optional(),
     message: z.string().min(1).max(500),
+    diagnosis: z
+      .strictObject({
+        rule_id: z.string().regex(/^[a-z][a-z0-9_]{1,63}$/),
+        likely_cause: z.string().min(1).max(200),
+        recommended_inspection: z.string().min(1).max(300),
+        evidence: z.array(z.string().min(1)).min(1),
+      })
+      .optional(),
     resolved_at: TimestampUtc.optional(),
   })
   .superRefine((event, ctx) => {

@@ -7,7 +7,7 @@ UV          := uv run --frozen
 # CMake's compiler wrapper adds the macOS SDK implicitly; clang-tidy needs it spelled out.
 TIDY_EXTRA  := $(shell [ "$$(uname)" = Darwin ] && echo "--extra-arg=-isysroot$$(xcrun --show-sdk-path)")
 
-.PHONY: help bootstrap check fix \
+.PHONY: help bootstrap check fix sim-run \
         cpp-configure cpp-build cpp-test cpp-asan cpp-format cpp-format-check cpp-tidy \
         py-lint py-format-check py-types py-test \
         ts-install ts-format-check ts-lint ts-types ts-test \
@@ -29,6 +29,10 @@ fix: cpp-format ## Apply automatic formatting
 	$(UV) ruff check --fix .
 	$(UV) ruff format .
 	pnpm run format
+
+# ---------------------------------------------------------------- Simulator
+sim-run: ## Run the simulator locally (Modbus 5020, control 5021, localhost only)
+	MACHINAEDGE_SIM_BIND_HOST=127.0.0.1 PYTHONPATH=simulator $(UV) python -m machinaedge_sim
 
 # ---------------------------------------------------------------- C++
 cpp-configure:
