@@ -64,7 +64,7 @@ function remember(state: LiveState, id: string): Pick<LiveState, "seen" | "seenO
   return { seen, seenOrder: order };
 }
 
-function toPoint(sample: TelemetryMessage): SeriesPoint {
+export function toPoint(sample: TelemetryMessage): SeriesPoint {
   const values: Partial<Record<MetricName, number>> = {};
   for (const { key } of METRICS) {
     const reading = sample.metrics[key];

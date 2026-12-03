@@ -199,3 +199,39 @@ export function formatRemaining(position: number, end: number): string {
   const minutes = Math.floor(seconds / 60);
   return `-${minutes}:${String(seconds % 60).padStart(2, "0")}`;
 }
+
+/** Where an event sits on the scrubber, 0 to 100, for the flags above the slider. */
+export interface Flag {
+  readonly id: string;
+  readonly t: number;
+  readonly percent: number;
+  readonly severity: AnomalyEvent["severity"];
+  readonly label: string;
+}
+
+/** Flags for the events inside `[start, end]`, in time order. */
+export function flagsFor(events: readonly AnomalyEvent[], start: number, end: number): Flag[] {
+  return events
+    .map((event) => ({ event, t: Date.parse(event.timestamp) }))
+    .filter(({ t }) => t >= start && t <= end)
+    .sort((a, b) => a.t - b.t)
+    .map(({ event, t }) => ({
+      id: event.event_id,
+      t,
+      percent: percentOf(t, start, end),
+      severity: event.severity,
+      label: `${event.machine_id}: ${event.message}`,
+    }));
+}
+
+/**
+ * Where to start playback: a little before the newest event of the range so the build-up is seen,
+ * otherwise the beginning of the range.
+ */
+export function startPosition(range: TimeRange, events: readonly AnomalyEvent[]): number {
+  const times = events
+    .map((event) => Date.parse(event.timestamp))
+    .filter((t) => t >= range.from && t <= range.to);
+  const last = times.length > 0 ? Math.max(...times) : undefined;
+  return last === undefined ? range.from : clamp(last - AROUND_EVENT_BEFORE, range.from, range.to);
+}

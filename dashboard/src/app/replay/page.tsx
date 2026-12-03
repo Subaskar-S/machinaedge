@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { ReplayView } from "@/components/replay-view";
 
 export const metadata: Metadata = { title: "Replay" };
 
 export default function ReplayPage() {
-  return <p className="p-6 text-muted-foreground">Replay is added in the next step.</p>;
+  return <ReplayView />;
 }

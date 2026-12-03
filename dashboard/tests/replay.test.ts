@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   PRESET_LABEL,
   advance,
+  flagsFor,
+  startPosition,
   clamp,
   countUpTo,
   downsample,
@@ -163,5 +165,30 @@ describe("downsample", () => {
     const values = downsample(input, 300).map((p) => p.v);
     expect(Math.max(...values)).toBe(500);
     expect(Math.min(...values)).toBe(-400);
+  });
+});
+
+describe("flagsFor and startPosition", () => {
+  const events = [
+    anomaly({ severity: "high", timestamp: iso(30) }),
+    anomaly({ severity: "critical", timestamp: iso(90) }),
+    anomaly({ severity: "warning", timestamp: iso(500) }),
+  ];
+  const range = { from: at(0), to: at(100) };
+
+  it("positions flags in time order and leaves out events outside the range", () => {
+    const flags = flagsFor(events, range.from, range.to);
+    expect(flags.map((flag) => flag.severity)).toEqual(["high", "critical"]);
+    expect(flags.map((flag) => flag.percent)).toEqual([30, 90]);
+  });
+
+  it("starts three minutes before the newest event, never before the range", () => {
+    expect(startPosition(range, events)).toBe(range.from);
+    const wide = { from: at(0), to: at(1000) };
+    expect(startPosition(wide, events)).toBe(at(500) - 180_000);
+  });
+
+  it("starts at the beginning of a range without events", () => {
+    expect(startPosition(range, [])).toBe(range.from);
   });
 });
