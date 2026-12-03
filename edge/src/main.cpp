@@ -44,7 +44,8 @@ void print_usage() {
                  "  MACHINAEDGE_MQTT_HOST            broker host; unset = run without MQTT\n"
                  "  MACHINAEDGE_MQTT_PORT            broker port (default 1883)\n"
                  "  MACHINAEDGE_MQTT_USERNAME / MACHINAEDGE_MQTT_PASSWORD   broker credentials\n"
-                 "  MACHINAEDGE_MAX_DATABASE_BYTES   database size limit, 0 = none (default 0)\n";
+                 "  MACHINAEDGE_MAX_DATABASE_BYTES   database size limit, 0 = none (default 0)\n"
+                 "  MACHINAEDGE_LOG_LEVEL            debug, info, warn or error (default info)\n";
 }
 std::optional<std::string> environment(const char* name) {
     const char* value = std::getenv(name);  // NOLINT(concurrency-mt-unsafe): read at startup only
@@ -68,6 +69,15 @@ std::optional<unsigned long> parse_unsigned(const std::string& text, unsigned lo
         return std::nullopt;
     }
 }
+std::optional<LogLevel> parse_log_level(std::string_view text) {
+    for (const LogLevel level :
+         {LogLevel::kDebug, LogLevel::kInfo, LogLevel::kWarn, LogLevel::kError}) {
+        if (machinaedge::to_string(level) == text) {
+            return level;
+        }
+    }
+    return std::nullopt;
+}
 struct Settings {
     std::string gateway_id;
     std::filesystem::path config_dir;
@@ -75,6 +85,7 @@ struct Settings {
     std::optional<std::string> modbus_host;
     std::optional<machinaedge::MqttOptions> mqtt;
     std::uint64_t max_database_bytes{0};
+    LogLevel log_level{LogLevel::kInfo};
 };
 /// Returns an error text when a variable has an invalid value.
 std::optional<std::string> read_settings(Settings& settings) {
@@ -82,6 +93,13 @@ std::optional<std::string> read_settings(Settings& settings) {
     settings.config_dir = environment_or("MACHINAEDGE_MACHINE_CONFIG_DIR", kDefaultConfigDir);
     settings.database = environment_or("MACHINAEDGE_DB_PATH", kDefaultDatabase);
     settings.modbus_host = environment("MACHINAEDGE_MODBUS_HOST");
+    if (const auto level = environment("MACHINAEDGE_LOG_LEVEL")) {
+        const auto parsed = parse_log_level(*level);
+        if (!parsed) {
+            return "MACHINAEDGE_LOG_LEVEL must be debug, info, warn or error";
+        }
+        settings.log_level = *parsed;
+    }
     if (const auto limit = environment("MACHINAEDGE_MAX_DATABASE_BYTES")) {
         const auto parsed = parse_unsigned(*limit, UINT64_MAX);
         if (!parsed) {
@@ -147,6 +165,7 @@ int run(int argc, char** argv) {
         logger.log(LogLevel::kError, "invalid_environment", {{"problem", *problem}});
         return kExitUsage;
     }
+    logger.set_minimum(settings.log_level);
     const auto directory =
         machinaedge::load_machine_config_directory(settings.config_dir, settings.modbus_host);
     log_config_problems(logger, directory);

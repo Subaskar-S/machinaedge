@@ -67,6 +67,29 @@ shutdown). Each is constructed with its dependencies injected so it can be unit-
 - Readers (backend, SQLite MCP) open the file with `mode=ro`. Do not mount the volume read-only: a WAL reader needs to
   create the `-shm` file.
 
+## Backend details (implemented in `backend/machinaedge_backend/`)
+
+| Module | Responsibility |
+|---|---|
+| `models` | Pydantic models. The contract models (telemetry, anomaly, status, history, error) are strict, reject unknown fields and explicit `null`, and are checked against every example and 723 mutated documents in `backend/tests/test_contract_models.py` |
+| `database` | Read-only SQLite (`mode=ro`, `query_only`), bound parameters only, rows that violate the contract are skipped and logged |
+| `cursor`, `timeutil` | Opaque `(ts_utc, id)` cursors; client timestamps must be UTC ending in `Z`, normalised to the stored millisecond format |
+| `ingest`, `live` | One MQTT message in: validate, drop invalid, de-duplicate on `message_id` / `event_id`, keep the latest sample per machine, broadcast. A slow WebSocket client is dropped instead of slowing the others |
+| `mqtt_subscriber` | aiomqtt with reconnect (1 s doubling to 30 s). Live path only; history always comes from SQLite |
+| `simulator_client` | The only write path: fault inject and clear, forwarded to the simulator control port |
+| `app`, `errors` | Routes, request ids, CORS, `error-response.v1` for every non-2xx |
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/health` | Liveness, independent of database and broker |
+| `GET /api/status` | Database, broker and the gateway's own report (`online` while its status is fresher than 15 s) |
+| `GET /api/machines`, `/api/telemetry/latest` | Machines with link state; newest sample per machine |
+| `GET /api/telemetry/history` | `machine_id`, `from`, `to`, `limit` (1-1000), `cursor`; ascending, inclusive range |
+| `GET /api/anomalies` | Filters `machine_id`, `severity`, `from`, `to`, `limit`, `order` |
+| `GET/POST/DELETE /api/simulator/...` | Demo fault controls |
+| `WS /ws/telemetry` | Latest sample per machine and the gateway status first, then live frames |
+| `GET /openapi.json` | The API description |
+
 ## Ports
 
 | Service | Port | Exposure |

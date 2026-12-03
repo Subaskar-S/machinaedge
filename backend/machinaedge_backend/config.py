@@ -1,0 +1,60 @@
+"""Backend settings. Everything comes from environment variables (never from source code)."""
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+DEFAULT_DATABASE = "/data/gateway.db"
+DEFAULT_MQTT_PORT = 1883
+DEFAULT_SIMULATOR_URL = "http://simulator:5021"
+DEFAULT_CORS_ORIGINS = "http://localhost:3000"
+DEFAULT_HTTP_PORT = 8000
+MAX_PORT = 65535
+
+
+class ConfigError(ValueError):
+    """An environment variable has an invalid value."""
+
+
+def _port(environ: Mapping[str, str], name: str, default: int) -> int:
+    raw = environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError as error:
+        raise ConfigError(f"{name} must be an integer") from error
+    if not 1 <= value <= MAX_PORT:
+        raise ConfigError(f"{name} must be 1-{MAX_PORT}")
+    return value
+
+
+@dataclass(frozen=True)
+class Settings:
+    database_path: Path
+    mqtt_host: str | None
+    mqtt_port: int
+    mqtt_username: str | None
+    mqtt_password: str | None
+    simulator_url: str
+    cors_origins: tuple[str, ...]
+    http_host: str
+    http_port: int
+
+    @classmethod
+    def from_env(cls, environ: Mapping[str, str] | None = None) -> "Settings":
+        env = os.environ if environ is None else environ
+        origins = env.get("MACHINAEDGE_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
+        return cls(
+            database_path=Path(env.get("MACHINAEDGE_DB_PATH", DEFAULT_DATABASE)),
+            mqtt_host=env.get("MACHINAEDGE_MQTT_HOST") or None,
+            mqtt_port=_port(env, "MACHINAEDGE_MQTT_PORT", DEFAULT_MQTT_PORT),
+            mqtt_username=env.get("MACHINAEDGE_MQTT_USERNAME") or None,
+            mqtt_password=env.get("MACHINAEDGE_MQTT_PASSWORD") or None,
+            simulator_url=env.get("MACHINAEDGE_SIMULATOR_CONTROL_URL", DEFAULT_SIMULATOR_URL),
+            cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
+            # Localhost by default; the Compose file sets 0.0.0.0 inside the container.
+            http_host=env.get("MACHINAEDGE_BACKEND_HOST", "127.0.0.1"),
+            http_port=_port(env, "MACHINAEDGE_BACKEND_PORT", DEFAULT_HTTP_PORT),
+        )

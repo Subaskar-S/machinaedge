@@ -97,19 +97,33 @@ bool Gateway::publish_status(const SinkStatus& mqtt) {
     return !sink_->publish(status_topic(gateway_id_), document.value(), true,
                            kStatusPublishTimeout);
 }
+std::string Gateway::health_signature() const {
+    // What a reader of the status cares about changing at once: link states and storage health.
+    // The outbox backlog changes every second and is left out; the interval covers it.
+    std::string signature{to_string(storage_->status().state)};
+    for (const auto& worker : workers_) {
+        const MachineLinkReport report = worker->link_report();
+        signature += '|' + report.machine_id + ':' + std::string{to_string(report.link.state)};
+    }
+    return signature;
+}
 void Gateway::status_loop() {
     // The status is retained on the broker, so a stale one would stay visible until the next
-    // interval. Therefore it is built only from a snapshot taken while the broker is connected, and
-    // a (re)connection is announced at once instead of after the interval.
+    // interval. Therefore it is built only from a snapshot taken while the broker is connected, a
+    // (re)connection is announced at once, and so is any change of a link or storage state (the
+    // first snapshot is taken before the first poll finished and says "disconnected").
     std::optional<std::chrono::system_clock::time_point> announced_connection;
+    std::string announced_health;
     auto next_due = std::chrono::steady_clock::now();
     while (!stop_.requested()) {
         const SinkStatus mqtt = sink_->status();
         if (mqtt.state == SinkState::kConnected) {
-            const bool new_connection = mqtt.last_connected != announced_connection;
-            if ((new_connection || std::chrono::steady_clock::now() >= next_due) &&
-                publish_status(mqtt)) {
+            const std::string health = health_signature();
+            const bool changed =
+                mqtt.last_connected != announced_connection || health != announced_health;
+            if ((changed || std::chrono::steady_clock::now() >= next_due) && publish_status(mqtt)) {
                 announced_connection = mqtt.last_connected;
+                announced_health = health;
                 next_due = std::chrono::steady_clock::now() + timing_.status_interval;
             }
         }

@@ -117,20 +117,20 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
   - [x] 9.6 Integration test: stop broker, produce samples, restart, assert all delivered
     - _Requirements: 14.4_
 
-- [ ] 10. Backend (FastAPI)
-  - [ ] 10.1 Pydantic models checked against contract examples
+- [x] 10. Backend (FastAPI)
+  - [x] 10.1 Pydantic models checked against contract examples
     - _Requirements: 7.3_
-  - [ ] 10.2 MQTT subscriber with de-duplication on `message_id`
+  - [x] 10.2 MQTT subscriber with de-duplication on `message_id`
     - _Requirements: 7.4_
-  - [ ] 10.3 REST endpoints with read-only SQLite and cursor pagination
+  - [x] 10.3 REST endpoints with read-only SQLite and cursor pagination
     - _Requirements: 7.1, 7.2, 7.5_
-  - [ ]* 10.4 Property test P8 (paging returns every sample exactly once, ordered)
+  - [x]* 10.4 Property test P8 (paging returns every sample exactly once, ordered)
     - _Requirements: 7.2, 10.1_
-  - [ ] 10.5 WebSocket broadcaster with latest-on-connect
+  - [x] 10.5 WebSocket broadcaster with latest-on-connect
     - _Requirements: 8.1, 8.2, 8.3_
-  - [ ] 10.6 Simulator fault proxy endpoints
+  - [x] 10.6 Simulator fault proxy endpoints
     - _Requirements: 9.6_
-  - [ ] 10.7 API tests with pytest and httpx
+  - [x] 10.7 API tests with pytest and httpx
 
 - [ ] 11. Dashboard (Next.js)
   - [ ] 11.1 Scaffold Next.js, Tailwind, shadcn/ui, add to pnpm workspace

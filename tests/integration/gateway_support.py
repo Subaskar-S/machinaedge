@@ -239,3 +239,66 @@ def start_gateway(
 
     wait_until(database_ready, 15, "the gateway to create its database")
     return running
+
+
+@dataclass
+class BackendProcess:
+    """The real FastAPI backend (`python -m machinaedge_backend`) in its own process."""
+
+    process: subprocess.Popen[bytes]
+    port: int
+    log_file: Path
+
+    @property
+    def base_url(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
+
+    @property
+    def websocket_url(self) -> str:
+        return f"ws://127.0.0.1:{self.port}/ws/telemetry"
+
+    def stop(self) -> int:
+        if self.process.poll() is None:
+            self.process.send_signal(signal.SIGTERM)
+            try:
+                self.process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait(timeout=5)
+        return int(self.process.returncode)
+
+
+def start_backend(
+    gateway: GatewayProcess, work_dir: Path, mqtt_port: int, simulator_control_port: int
+) -> BackendProcess:
+    import sys
+
+    import httpx
+
+    port = free_port()
+    log_file = work_dir / "backend.log"
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(ROOT / "backend"),
+        "MACHINAEDGE_DB_PATH": str(gateway.database),
+        "MACHINAEDGE_MQTT_HOST": "127.0.0.1",
+        "MACHINAEDGE_MQTT_PORT": str(mqtt_port),
+        "MACHINAEDGE_SIMULATOR_CONTROL_URL": f"http://127.0.0.1:{simulator_control_port}",
+        "MACHINAEDGE_BACKEND_PORT": str(port),
+    }
+    with log_file.open("wb") as log:
+        process = subprocess.Popen(
+            [sys.executable, "-m", "machinaedge_backend"], env=env, stdout=log, stderr=log
+        )
+    running = BackendProcess(process, port, log_file)
+
+    def healthy() -> bool:
+        if process.poll() is not None:
+            pytest.fail(f"the backend exited early:\n{log_file.read_text()}", pytrace=False)
+        try:
+            return httpx.get(f"{running.base_url}/api/health", timeout=1).status_code == 200
+        except httpx.HTTPError:
+            return False
+
+    wait_until(healthy, 20, "the backend to answer /api/health")
+    return running

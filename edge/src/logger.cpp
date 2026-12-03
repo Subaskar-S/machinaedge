@@ -21,12 +21,19 @@ std::string_view to_string(LogLevel level) noexcept {
 }
 Logger::Logger(std::ostream& output, const IClock& clock, LogLevel minimum)
     : output_(&output), clock_(&clock), minimum_(minimum) {}
+void Logger::set_minimum(LogLevel minimum) {
+    const std::scoped_lock lock(mutex_);
+    minimum_ = minimum;
+}
 void Logger::log(LogLevel level, std::string_view event) {
     log(level, event, nlohmann::json::object());
 }
 void Logger::log(LogLevel level, std::string_view event, const nlohmann::json& fields) {
-    if (level < minimum_) {
-        return;
+    {
+        const std::scoped_lock lock(mutex_);
+        if (level < minimum_) {
+            return;
+        }
     }
     nlohmann::json line{
         {"ts", format_utc_timestamp(clock_->now())}, {"level", to_string(level)}, {"event", event}};

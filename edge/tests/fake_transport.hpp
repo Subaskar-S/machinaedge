@@ -37,7 +37,7 @@ struct ReadCall {
 };
 
 /// In-memory transport. Register contents come from a memory map; failures are scripted per call.
-class FakeTransport final : public IModbusTransport {
+class FakeTransport : public IModbusTransport {
   public:
     using Behaviour = std::function<std::optional<ModbusError>()>;
 

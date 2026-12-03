@@ -47,3 +47,25 @@ QoS 1 is at-least-once, so subscribers must de-duplicate on `message_id` / `even
 - `message_id` and `sequence` exist for de-duplication and gap detection in the outbox flow.
 - `provenance` on machine configs makes AI-proposed mappings unusable until `approved_by` and
   `approved_at` are present.
+
+## Backend API (OpenAPI is the contract for these)
+
+The history page and the error body have JSON Schemas above. The other responses (machines, latest,
+anomalies, status, simulator control) are described by the OpenAPI document at `/openapi.json`.
+
+- Optional fields are left out, never `null`. The one exception is `next_cursor`, which is required
+  and `null` on the last page.
+- Query timestamps must be UTC and end in `Z`. Offsets and local times are rejected (422
+  `invalid_timestamp`), because stored timestamps are compared as text.
+- Error codes are stable: `invalid_request`, `invalid_timestamp`, `invalid_time_range`,
+  `invalid_cursor`, `unknown_machine`, `database_unavailable` (503), `simulator_unavailable` (502),
+  `simulator_error` (502), `not_found`, `method_not_allowed`, `internal_error`. Every error carries a
+  `request_id`, also sent as the `X-Request-ID` header.
+
+### WebSocket frames (`/ws/telemetry`)
+
+Every frame is `{"schema_version": "1.0", "type": "telemetry" | "anomaly" | "status", "data": ...}`
+where `data` is a `telemetry.v1`, `anomaly-event.v1` or `connectivity-status.v1` document. A new
+client receives the latest sample of each machine, then the gateway status, then live frames. A frame
+can arrive twice (QoS 1 redelivery or snapshot overlap): de-duplicate on `message_id` / `event_id`.
+A client that cannot keep up is closed with code 1013.

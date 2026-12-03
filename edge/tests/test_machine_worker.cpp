@@ -187,6 +187,15 @@ TEST_F(WorkerTest, AFailureToStoreLinkEventsIsLoggedToo) {
     }
     EXPECT_TRUE(link_event_failure_logged);
 }
+TEST_F(WorkerTest, TheLogLevelCanBeChangedAtRunTime) {
+    logger.log(LogLevel::kDebug, "hidden_at_first");
+    logger.set_minimum(LogLevel::kWarn);
+    logger.log(LogLevel::kInfo, "hidden_now");
+    logger.log(LogLevel::kWarn, "shown");
+    EXPECT_EQ(count_log("hidden_now"), 0);
+    EXPECT_EQ(count_log("shown"), 1);
+    EXPECT_EQ(count_log("hidden_at_first"), 1);  // the fixture logs at debug level
+}
 TEST_F(WorkerTest, EveryLogLineIsOneJsonObjectWithTimeLevelAndEvent) {
     transport->fail_next_reads({timeout_error()});
     (void)worker->step();
@@ -313,6 +322,49 @@ TEST(GatewayTest, PruningKeepsRecentlyAcknowledgedRows) {
     gateway.stop();
     const RawDatabase raw(scratch.file("gateway.db"));
     EXPECT_GE(raw.integer("SELECT COUNT(*) FROM outbox WHERE sent_utc IS NOT NULL"), 3);
+}
+// The first status is built before the first poll finished and says "disconnected". A change of a
+// link state must be announced at once, not after the status interval.
+class SlowFirstConnect final : public FakeTransport {
+  public:
+    [[nodiscard]] std::optional<ModbusError> connect() override {
+        std::this_thread::sleep_for(300ms);
+        return FakeTransport::connect();
+    }
+};
+TEST(GatewayTest, AChangeOfLinkStateIsPublishedAtOnceNotAfterTheInterval) {
+    ScratchDirectory scratch;
+    SystemClock clock;
+    SequentialIds ids;
+    std::ostringstream log_output;
+    Logger logger(log_output, clock);
+    auto database =
+        Storage::open(scratch.file("gateway.db"), default_options(), clock, ids).take_value();
+    FakeSink sink;
+    GatewayTiming timing;
+    timing.status_interval = 60s;  // only a change can explain a second status
+    Gateway gateway("gateway-01", *database, &sink, clock, logger, timing);
+    auto config =
+        load_machine_config_file(repo_path("config/machines/machine-01.json")).config.value();
+    config.connection.poll_interval = 100ms;
+    gateway.add_machine(std::make_unique<MachineWorker>(
+        config, std::make_unique<SlowFirstConnect>(), *database, ids, clock, logger));
+    gateway.start();
+    std::this_thread::sleep_for(1200ms);
+    gateway.stop();
+    std::vector<std::string> link_states;
+    for (const auto& delivered : sink.received()) {
+        if (delivered.topic == "machinaedge/gateway-01/status") {
+            link_states.push_back(Json::parse(delivered.payload)
+                                      .at("machine_links")
+                                      .at(0)
+                                      .at("state")
+                                      .get<std::string>());
+        }
+    }
+    ASSERT_GE(link_states.size(), 2U);
+    EXPECT_EQ(link_states.front(), "disconnected");  // before the first poll finished
+    EXPECT_EQ(link_states.back(), "connected");      // announced without waiting 60 s
 }
 TEST(GatewayTest, WithoutASinkTheGatewayStillPollsAndStores) {
     ScratchDirectory scratch;

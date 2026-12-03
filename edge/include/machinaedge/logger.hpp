@@ -16,6 +16,8 @@ class Logger {
   public:
     /// `output` and `clock` must outlive the logger. Lines below `minimum` are dropped.
     Logger(std::ostream& output, const IClock& clock, LogLevel minimum = LogLevel::kInfo);
+    /// Change the threshold, for example once the configuration has been read.
+    void set_minimum(LogLevel minimum);
     void log(LogLevel level, std::string_view event);
     void log(LogLevel level, std::string_view event, const nlohmann::json& fields);
 

@@ -184,6 +184,22 @@ Config: `.kiro/settings/mcp.json`. Each server was started by a JSON-RPC `initia
   assertion (the field is covered by its own serialiser test) and ran the file 12 times without failure.
 - `make linux-check` now builds a dependency image once and keeps the build directory in a named Docker volume: the first
   run took 81 s, the next run 7 s and downloaded nothing.
+- Task 10 (backend): 128 backend unit tests, 2 end-to-end tests with the real chain (simulator, gateway, Mosquitto,
+  backend, a real WebSocket client). Findings:
+  - A cross-check between the JSON Schemas and the Pydantic models (every shared example mutated 723 ways in total, both must agree)
+    found that the first models accepted `"diagnosis": null` and a missing `schema_version`. Both now match the schemas.
+  - FastAPI's default response filtering writes absent optional fields as `null`, which `telemetry.v1` forbids, so
+    responses are serialised by one function (`to_wire`) and a test validates real responses against the schemas.
+  - The first mutation run appeared to hang: a mutant made a WebSocket test wait forever, and the test had no timeout. Added
+    `pytest-timeout` (20 s for backend tests, 120 s default). A second false result came from stale bytecode: two mutants
+    of equal source length written in the same second reused the old `.pyc`. Mutations now run in a temporary copy with
+    `PYTHONDONTWRITEBYTECODE=1` and finish in about 45 s.
+  - 27 backend mutations: 25 killed. The 2 survivors are equivalent (SQLite already returns equal timestamps in row order,
+    and `query_only` is a second layer behind `mode=ro`). Two real test gaps found and closed: a cursor on an exactly full last
+    page, and the MQTT reconnect back-off.
+  - The end-to-end run exposed a gateway bug: the first status, sent when the broker connected, said every machine was
+    `disconnected` because the first poll had not finished, and the next status came five seconds later. A change of any
+    link or storage state is now published at once (a unit test fails when that is reverted).
 ## Limits and corrections encountered
 
 - Supervised mode refused to write JSON Schema files with a remote `$schema` URL. Work continued in Autopilot instead of

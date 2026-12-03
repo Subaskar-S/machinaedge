@@ -51,6 +51,7 @@ class Gateway {
     void dispatch_loop();
     void status_loop();
     [[nodiscard]] bool publish_status(const SinkStatus& mqtt);
+    [[nodiscard]] std::string health_signature() const;
     std::string gateway_id_;
     Storage* storage_;
     IMessageSink* sink_;
