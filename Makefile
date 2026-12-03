@@ -7,7 +7,7 @@ UV          := uv run --frozen
 # CMake's compiler wrapper adds the macOS SDK implicitly; clang-tidy needs it spelled out.
 TIDY_EXTRA  := $(shell [ "$$(uname)" = Darwin ] && echo "--extra-arg=-isysroot$$(xcrun --show-sdk-path)")
 
-.PHONY: help bootstrap check fix sim-run integration-test \
+.PHONY: help bootstrap check fix sim-run integration-test linux-check \
         cpp-configure cpp-build cpp-test cpp-asan cpp-format cpp-format-check cpp-tidy \
         py-lint py-format-check py-types py-test \
         ts-install ts-format-check ts-lint ts-types ts-test \
@@ -73,6 +73,12 @@ py-test: ## pytest (unit + contract tests)
 
 integration-test: cpp-build ## Real C++ client against the real Python simulator (no mocks)
 	$(UV) pytest -m integration tests/integration
+
+linux-check: ## Build and test the C++ code on Ubuntu 24.04 (GCC 13, libmodbus 3.1) like CI does; needs Docker
+	docker run --rm -v "$(CURDIR)":/src:ro ubuntu:24.04 bash -lc 'set -e; export DEBIAN_FRONTEND=noninteractive; \
+	  apt-get update -qq >/dev/null && apt-get install -y -qq ninja-build cmake pkg-config g++ libgtest-dev \
+	  nlohmann-json3-dev libmodbus-dev >/dev/null; mkdir -p /work && cp -r /src/. /work/ && cd /work && rm -rf build && \
+	  cmake --preset ci >/dev/null && cmake --build --preset ci && ctest --preset ci'
 
 contracts-test: ## Contract tests only (Python and TypeScript)
 	$(UV) pytest tests/contracts

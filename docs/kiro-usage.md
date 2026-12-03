@@ -135,6 +135,10 @@ Config: `.kiro/settings/mcp.json`. Each server was started by a JSON-RPC `initia
   on the planner fail a test.
 - Safety guard test: reads the source tree and fails if any `modbus_write_*` function is referenced (requirement 2.6),
   and asserts the transport enum has exactly the two read function codes.
+- CI failed on Linux only: `std::mt19937::result_type` is 64-bit with GCC on Linux and 32-bit on macOS, so a `-Wconversion`
+  error appeared only in the GitHub run. The fix draws through `uniform_int_distribution<uint32_t>`. To avoid repeating
+  this, `make linux-check` reproduces the CI build locally in Docker (Ubuntu 24.04, GCC 13.3, libmodbus 3.1.10) and passed
+  94/94 before the fix was pushed.
 - Test-reliability: one test asserted a connection count before the server thread had counted it (race). Fixed with a
   bounded wait; the suite then ran 5 times in a row with no failure.
 

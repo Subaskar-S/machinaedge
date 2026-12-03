@@ -198,16 +198,21 @@ TEST(PlanReads, WideRegistersNeverStraddleTheLimit) {
 // Property: for random register layouts every planned read is within the protocol limit, reads of
 // the same function never overlap, and every register is fully covered by exactly one read.
 TEST(PlanReads, P12_ReadsRespectTheLimitAndCoverEveryRegisterOnce) {
-    std::mt19937 rng(2026);  // fixed seed: deterministic
+    std::mt19937 engine(2026);  // fixed seed: deterministic
+    // std::mt19937::result_type is 64-bit on Linux and 32-bit on macOS, so draw through a
+    // fixed-width distribution instead of using the engine output directly.
+    const auto draw = [&engine](std::uint32_t upper_inclusive) {
+        return std::uniform_int_distribution<std::uint32_t>(0, upper_inclusive)(engine);
+    };
     for (int iteration = 0; iteration < 3000; ++iteration) {
         std::vector<RegisterExtent> registers;
-        std::uint32_t cursor = rng() % 40;
-        const std::size_t length = 1 + (rng() % 300);
-        for (std::size_t i = 0; i < length && cursor < 60000; ++i) {
-            const auto width = static_cast<std::uint16_t>(1 + (rng() % 2));
-            const auto function = (rng() % 4 == 0) ? kInput : kHolding;
+        std::uint32_t cursor = draw(39);
+        const std::uint32_t length = 1 + draw(299);
+        for (std::uint32_t i = 0; i < length && cursor < 60000; ++i) {
+            const auto width = static_cast<std::uint16_t>(1 + draw(1));
+            const auto function = draw(3) == 0 ? kInput : kHolding;
             registers.push_back({function, static_cast<std::uint16_t>(cursor), width});
-            cursor += width + (rng() % 5 == 0 ? 1 + (rng() % 3) : 0);  // occasional gaps
+            cursor += width + (draw(4) == 0 ? 1 + draw(2) : 0);  // occasional gaps
         }
         const auto plan = plan_reads(registers);
         for (const PlannedRead& read : plan) {
