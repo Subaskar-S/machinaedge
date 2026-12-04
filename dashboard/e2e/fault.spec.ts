@@ -45,6 +45,9 @@ test("fault: incident with diagnosis appears and can be replayed", async ({ page
     await next.click();
     await expect(clock).not.toHaveText(stepped ?? "");
   }
+  // Play from the start of the range: a fault seconds old sits at the very end of it, where
+  // playback would finish before "Pause" could be pressed.
+  await page.getByRole("slider").first().press("Home");
   await page.getByRole("radio", { name: "1×" }).click();
   const paused = await clock.textContent();
   await page.getByRole("button", { name: /^(Play|Replay)$/ }).click();
