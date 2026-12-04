@@ -2,6 +2,9 @@
 
 > Bring Legacy Machines Into the AI Era.
 
+[![CI](https://github.com/Subaskar-S/machinaedge/actions/workflows/ci.yml/badge.svg)](https://github.com/Subaskar-S/machinaedge/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 MachinaEdge is an open-source, offline-first industrial edge platform. A C++20 gateway reads legacy
 Modbus TCP machines, detects anomalies locally, stores everything in SQLite and forwards it over MQTT
 whenever a connection exists. A dashboard shows the machines live and lets you replay what happened
@@ -96,6 +99,10 @@ tested with generated inputs.
 
 Specs, steering, hooks, custom agents and MCP servers live in [`.kiro/`](.kiro/). See
 [how Kiro was used](docs/kiro-usage.md).
+
+## Contributing and security
+
+[Contributing](CONTRIBUTING.md), [security policy](SECURITY.md), [code of conduct](CODE_OF_CONDUCT.md), [changelog](CHANGELOG.md).
 
 ## License
 
