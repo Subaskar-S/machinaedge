@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { machineSeverity, type Excursions } from "@/lib/alerts";
-import { formatAge, titleCase } from "@/lib/format";
+import { formatAge, formatClock, titleCase } from "@/lib/format";
 import type { SeriesPoint } from "@/lib/live-feed";
 import { METRICS, formatValue } from "@/lib/metrics";
 import type { LinkState, TelemetryMessage } from "@/lib/schemas";
@@ -49,6 +49,8 @@ export interface MachinePanelProps {
   excursions: Excursions;
   linkState: LinkState;
   now: number;
+  /** Replay: `now` is a past moment, so show the time of the sample instead of its age. */
+  historical?: boolean;
 }
 
 export function MachinePanel({
@@ -58,6 +60,7 @@ export function MachinePanel({
   excursions,
   linkState,
   now,
+  historical = false,
 }: MachinePanelProps) {
   const worst = machineSeverity(excursions);
   const stale =
@@ -87,15 +90,25 @@ export function MachinePanel({
           <LinkBadge state={linkState} />
           <span className={cn("text-xs", stale ? "text-warning" : "text-muted-foreground")}>
             {sample === undefined
-              ? "No sample yet"
-              : stale
-                ? `No fresh data · ${formatAge(sample.timestamp, now)}`
-                : formatAge(sample.timestamp, now)}
+              ? historical
+                ? "Not reporting yet"
+                : "No sample yet"
+              : historical
+                ? stale
+                  ? `Last sample ${formatClock(sample.timestamp)}`
+                  : `Sample at ${formatClock(sample.timestamp)}`
+                : stale
+                  ? `No fresh data · ${formatAge(sample.timestamp, now)}`
+                  : formatAge(sample.timestamp, now)}
           </span>
         </CardAction>
       </CardHeader>
       <CardContent>
-        {sample === undefined ? (
+        {sample === undefined && historical ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            No sample from this machine up to this moment.
+          </p>
+        ) : sample === undefined ? (
           <div
             className="flex flex-col gap-3"
             aria-busy="true"

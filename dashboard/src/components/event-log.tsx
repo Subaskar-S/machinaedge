@@ -100,6 +100,12 @@ export function ExplainPanel({ eventId, explain }: { eventId: string; explain: E
   );
 }
 
+/** "Gemini" for a Gemini model id; the exact id stays in the tooltip. */
+export function modelLabel(model: string | undefined): string {
+  if (model === undefined) return "";
+  return model.toLowerCase().startsWith("gemini") ? "Gemini" : model;
+}
+
 export function ExplanationView({ explanation }: { explanation: Explanation }) {
   const isAi = explanation.source === "ai";
   return (
@@ -108,9 +114,12 @@ export function ExplanationView({ explanation }: { explanation: Explanation }) {
       data-explanation={explanation.source}
     >
       <p>
-        <Badge variant={isAi ? "default" : "outline"}>
+        <Badge
+          variant={isAi ? "default" : "outline"}
+          {...(isAi && explanation.model ? { title: `Model: ${explanation.model}` } : {})}
+        >
           {isAi
-            ? `AI-generated${explanation.model ? ` · ${explanation.model}` : ""}`
+            ? `AI-generated${explanation.model ? ` · ${modelLabel(explanation.model)}` : ""}`
             : "Rule-based"}
         </Badge>
         {!isAi && explanation.fallback_reason ? (
@@ -140,7 +149,24 @@ export function ExplanationView({ explanation }: { explanation: Explanation }) {
   );
 }
 
-export function EventRow({ event, explain }: { event: AnomalyEvent; explain?: ExplainFn }) {
+/** Later events of the same machine and rule repeat the diagnosis: one line instead of the block. */
+function DiagnosisRepeat({ diagnosis }: { diagnosis: NonNullable<AnomalyEvent["diagnosis"]> }) {
+  return (
+    <p className="mt-1 text-xs text-muted-foreground" data-diagnosis-repeat={diagnosis.rule_id}>
+      Same diagnosis as the newer event: {diagnosis.likely_cause}
+    </p>
+  );
+}
+
+export function EventRow({
+  event,
+  explain,
+  repeatDiagnosis = false,
+}: {
+  event: AnomalyEvent;
+  explain?: ExplainFn;
+  repeatDiagnosis?: boolean;
+}) {
   const reading = describeReading(event);
   return (
     <li
@@ -162,7 +188,13 @@ export function EventRow({ event, explain }: { event: AnomalyEvent; explain?: Ex
         </time>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{reading ?? event.message}</p>
-      {event.diagnosis ? <DiagnosisCallout diagnosis={event.diagnosis} /> : null}
+      {event.diagnosis ? (
+        repeatDiagnosis ? (
+          <DiagnosisRepeat diagnosis={event.diagnosis} />
+        ) : (
+          <DiagnosisCallout diagnosis={event.diagnosis} />
+        )
+      ) : null}
       {explain ? <ExplainPanel eventId={event.event_id} explain={explain} /> : null}
     </li>
   );
@@ -184,6 +216,15 @@ export function EventLog({
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const shown = filter === "all" ? events : events.filter((event) => event.severity === filter);
+  // Events are newest first: the first one of each machine and rule shows the full diagnosis.
+  const repeats = new Set<string>();
+  const seen = new Set<string>();
+  for (const event of shown) {
+    if (event.diagnosis === undefined) continue;
+    const key = `${event.machine_id}/${event.diagnosis.rule_id}`;
+    if (seen.has(key)) repeats.add(event.event_id);
+    seen.add(key);
+  }
   return (
     <Card className={cn("flex min-h-0 flex-col", className)}>
       <CardHeader>
@@ -222,7 +263,12 @@ export function EventLog({
               aria-label="Anomaly events"
             >
               {shown.map((event) => (
-                <EventRow key={event.event_id} event={event} {...(explain ? { explain } : {})} />
+                <EventRow
+                  key={event.event_id}
+                  event={event}
+                  repeatDiagnosis={repeats.has(event.event_id)}
+                  {...(explain ? { explain } : {})}
+                />
               ))}
             </ul>
           </ScrollArea>

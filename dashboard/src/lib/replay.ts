@@ -193,11 +193,11 @@ export function toApiTime(ms: number): string {
   return new Date(ms).toISOString();
 }
 
-/** "-0:42" style distance of the position from the end of the range. */
+/** "0:42 left" style distance of the position from the end of the range. */
 export function formatRemaining(position: number, end: number): string {
   const seconds = Math.max(0, Math.round((end - position) / 1000));
   const minutes = Math.floor(seconds / 60);
-  return `-${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+  return `${minutes}:${String(seconds % 60).padStart(2, "0")} left`;
 }
 
 /** Where an event sits on the scrubber, 0 to 100, for the flags above the slider. */

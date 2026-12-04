@@ -110,9 +110,9 @@ describe("small helpers", () => {
     expect(sampleInterval([])).toBe(1000);
   });
   it("formats the time left", () => {
-    expect(formatRemaining(at(0), at(42))).toBe("-0:42");
-    expect(formatRemaining(at(0), at(125))).toBe("-2:05");
-    expect(formatRemaining(at(10), at(5))).toBe("-0:00");
+    expect(formatRemaining(at(0), at(42))).toBe("0:42 left");
+    expect(formatRemaining(at(0), at(125))).toBe("2:05 left");
+    expect(formatRemaining(at(10), at(5))).toBe("0:00 left");
   });
   it("writes the UTC time the API requires", () => {
     expect(toApiTime(Date.parse("2026-12-04T10:30:00.250Z"))).toBe("2026-12-04T10:30:00.250Z");

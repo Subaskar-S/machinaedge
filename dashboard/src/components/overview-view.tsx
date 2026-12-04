@@ -10,6 +10,7 @@ import type { MetricName } from "@/lib/metrics";
 import { useDashboard } from "./dashboard-provider";
 import { EventLog } from "./event-log";
 import { IncidentBanner, deriveIncidents, type Incident } from "./incident-banner";
+import { IntroStrip } from "./intro-strip";
 import { MachinePanel } from "./machine-panel";
 import { NoticeBar } from "./notice-bar";
 import { TrendPanel } from "./trend-panel";
@@ -51,7 +52,7 @@ export function OverviewView() {
     <div className="mx-auto flex max-w-[1500px] flex-col gap-5 px-4 py-6 lg:px-6">
       <h1 className="sr-only">Live overview</h1>
       <NoticeBar notices={notices} />
-      <IncidentBanner incidents={incidents} />
+      {incidents.length === 0 ? <IntroStrip /> : <IncidentBanner incidents={incidents} />}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="flex min-w-0 flex-col gap-6">
           {ids.length === 0 ? (

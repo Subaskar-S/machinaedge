@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { ConnectivityChain } from "@/components/connectivity-chain";
-import { EventLog } from "@/components/event-log";
+import { EventLog, modelLabel } from "@/components/event-log";
 import { MachinePanel } from "@/components/machine-panel";
 import { NoticeBar } from "@/components/notice-bar";
 import { SeverityMark } from "@/components/severity-mark";
@@ -352,5 +352,61 @@ describe("EventLog explanation", () => {
     await user.click(screen.getByRole("button", { name: "Explain this event" }));
     expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Explain this event" })).toBeInTheDocument();
+  });
+});
+
+describe("Polish: replay cards, repeated diagnoses, model label", () => {
+  it("a replay card says when its sample is from, never 'just now'", () => {
+    render(
+      <MachinePanel
+        machineId="machine-01"
+        sample={sample("machine-01", 1, T)}
+        points={[]}
+        excursions={{}}
+        linkState="connected"
+        now={Date.parse(T) + 500}
+        historical
+      />,
+    );
+    expect(screen.getByText("Sample at 10:00:02 UTC")).toBeInTheDocument();
+    expect(screen.queryByText(/just now/)).toBeNull();
+  });
+
+  it("a replay card before the machine's first sample says so instead of loading", () => {
+    render(
+      <MachinePanel
+        machineId="machine-01"
+        sample={undefined}
+        points={[]}
+        excursions={{}}
+        linkState="unknown"
+        now={NOW}
+        historical
+      />,
+    );
+    expect(screen.getByText("Not reporting yet")).toBeInTheDocument();
+    expect(document.querySelector("[aria-busy='true']")).toBeNull();
+  });
+
+  it("shows the diagnosis block once per machine and rule, newest first", () => {
+    const diagnosis = {
+      rule_id: "overheating",
+      likely_cause: "Cooling failure or overload suspected",
+      recommended_inspection: "Check cooling airflow",
+      evidence: ["temperature high"],
+    };
+    const events = [
+      anomaly({ severity: "critical", timestamp: "2026-12-04T10:00:09.000Z", diagnosis }),
+      anomaly({ severity: "high", timestamp: "2026-12-04T10:00:08.000Z", diagnosis }),
+    ];
+    render(<EventLog events={events} />);
+    expect(document.querySelectorAll("[data-diagnosis='overheating']")).toHaveLength(1);
+    expect(document.querySelectorAll("[data-diagnosis-repeat='overheating']")).toHaveLength(1);
+  });
+
+  it("names a Gemini model plainly and keeps the exact id in the tooltip", () => {
+    expect(modelLabel("gemini-4-hydrogen")).toBe("Gemini");
+    expect(modelLabel("other-model")).toBe("other-model");
+    expect(modelLabel(undefined)).toBe("");
   });
 });

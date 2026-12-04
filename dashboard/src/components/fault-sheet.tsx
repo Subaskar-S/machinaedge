@@ -31,6 +31,8 @@ import { useDashboard } from "./dashboard-provider";
 
 const DEFAULT_RAMP_SECONDS = 8;
 const MAX_RAMP_SECONDS = 30;
+/** Selected first: the fault whose effect (temperature over its limits) is the easiest to see. */
+const FIRST_CHOICE = "overheating";
 
 function MachineControls({
   machine,
@@ -40,7 +42,11 @@ function MachineControls({
   onChange: () => void;
 }) {
   const { api } = useDashboard();
-  const [fault, setFault] = useState<string>(machine.available_faults[0] ?? "");
+  const [fault, setFault] = useState<string>(
+    machine.available_faults.includes(FIRST_CHOICE)
+      ? FIRST_CHOICE
+      : (machine.available_faults[0] ?? ""),
+  );
   const [ramp, setRamp] = useState(DEFAULT_RAMP_SECONDS);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -71,8 +77,11 @@ function MachineControls({
       data-sim-machine={machine.machine_id}
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 id={`fault-${machine.machine_id}`} className="text-base">
-          {machine.name || titleCase(machine.machine_id)}
+        <h3 id={`fault-${machine.machine_id}`} className="flex flex-col text-base">
+          {titleCase(machine.machine_id)}
+          {machine.name ? (
+            <span className="text-sm font-normal text-muted-foreground">{machine.name}</span>
+          ) : null}
         </h3>
         <Badge variant={faulty ? "destructive" : "outline"}>
           {faulty ? machine.mode.replaceAll("_", " ") : "Normal"}
@@ -113,7 +122,10 @@ function MachineControls({
         <Button
           disabled={busy || fault === ""}
           onClick={() =>
-            void run(() => api.injectFault(machine.machine_id, fault, ramp), "Fault injected")
+            void run(
+              () => api.injectFault(machine.machine_id, fault, ramp),
+              "Fault injected. Close this panel and watch the gateway detect it.",
+            )
           }
         >
           Inject fault

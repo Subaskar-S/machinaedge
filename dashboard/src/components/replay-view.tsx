@@ -123,7 +123,7 @@ function Scrubber({
       </div>
       <Slider
         thumbLabel="Replay position"
-        valueText={(value) => `${formatClock(value)}, ${formatRemaining(value, to)} from the end`}
+        valueText={(value) => `${formatClock(value)}, ${formatRemaining(value, to)}`}
         min={from}
         max={to}
         step={step}
@@ -135,7 +135,6 @@ function Scrubber({
       />
       <div className="readout flex justify-between text-xs text-muted-foreground">
         <span>{formatClock(from)}</span>
-        <span>{formatClock(position)}</span>
         <span>{formatClock(to)}</span>
       </div>
     </div>
@@ -244,10 +243,10 @@ function ReplayStage({ data, machineIds }: { data: Ready; machineIds: readonly s
   const [position, setPosition] = useState(() => {
     const wanted = startPosition(data.range, data.events);
     const firsts = Object.values(data.samples).map((list) => list[0]);
-    const earliest = Math.min(...firsts.filter((s) => s !== undefined).map(timeOf));
-    // Never open on a moment before anything was recorded: that view would be empty.
-    return Number.isFinite(earliest)
-      ? clamp(Math.max(wanted, earliest), data.range.from, data.range.to)
+    // Never open on a moment before every machine had reported: a card would be empty.
+    const allReported = Math.max(...firsts.filter((s) => s !== undefined).map(timeOf));
+    return Number.isFinite(allReported)
+      ? clamp(Math.max(wanted, allReported), data.range.from, data.range.to)
       : wanted;
   });
   const [playing, setPlaying] = useState(false);
@@ -389,6 +388,7 @@ function ReplayStage({ data, machineIds }: { data: Ready; machineIds: readonly s
                   excursions={activeExcursions(id, current, happened, position)}
                   linkState={linkAt(current, position, interval)}
                   now={position}
+                  historical
                 />
               );
             })}
