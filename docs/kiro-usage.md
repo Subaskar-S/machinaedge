@@ -131,7 +131,7 @@ Config: `.kiro/settings/mcp.json`. Each server was started by a JSON-RPC `initia
 - Mutation check found a weak test. Of 8 injected bugs, 7 failed a test; "merge ignores the 125-register limit" passed
   everything because my test spaced registers 25 apart and never produced a long run. The cause was a design flaw:
   the planning logic could not be tested because only six metrics exist. It was extracted into a pure function
-  (`plan_reads`) with exact boundary tests (125 vs 126 words) and a randomised property P12. All 5 follow-up mutations
+  (`plan_reads`) with exact boundary tests (125 vs 126 words) and a randomised property test (not one of the numbered design properties). All 5 follow-up mutations
   on the planner fail a test.
 - Safety guard test: reads the source tree and fails if any `modbus_write_*` function is referenced (requirement 2.6),
   and asserts the transport enum has exactly the two read function codes.

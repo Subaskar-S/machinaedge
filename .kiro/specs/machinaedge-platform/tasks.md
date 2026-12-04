@@ -200,5 +200,6 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
   - [ ] 15.3 Demo video under 3 minutes, public YouTube link
   - [ ] 15.4 Bonus entries: blog post (published during the submission period, mentions Kiroween 2026) and a social post with #KiroweenHackathon26
   - [x] 15.5 Roadmap document for the items deliberately not built (cloud hybrid, TLS to a cloud broker, PostgreSQL)
-  - [ ] 15.6 Final `make check` and `docker compose up --build` from a clean clone
+  - [x] 15.6 Final `make check` and `docker compose up --build` from a clean clone
+    - Fresh clone of `0af5c23` into a new directory, no `.env`: `docker compose up --build` exit 0 and `tools/smoke_test.py` passed. `make check` exit 0 on the same commit in the working copy.
     - _Requirements: 13.1, 14.5_
