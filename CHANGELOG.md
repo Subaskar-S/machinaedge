@@ -18,6 +18,9 @@ there is no tagged release yet, so everything is under Unreleased.
   HTTPS profile.
 - `make smoke`, `make e2e` (Playwright), `make demo`, `make bench`.
 - JSON Schema data contracts shared by C++, Python and TypeScript.
+- "Explain this event": `POST /api/ai/explain` with Gemini, labelled `ai`, or a labelled rule-based
+  fallback with the reason; property tests P11 and P12.
+- Live public demo at https://machinaedge.duckdns.org (Oracle Cloud Always Free VM).
 
 ### Fixed
 - The dashboard in Docker ignored `NEXT_PUBLIC_*` build values and always called

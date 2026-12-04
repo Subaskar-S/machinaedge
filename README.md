@@ -10,6 +10,9 @@ Modbus TCP machines, detects anomalies locally, stores everything in SQLite and 
 whenever a connection exists. A dashboard shows the machines live and lets you replay what happened
 before a fault. Kiroween 2026, category: Resurrection.
 
+**Live demo: https://machinaedge.duckdns.org**. Two simulated machines run there around the clock. Press
+**Simulate fault**, watch the gateway detect and diagnose it, then open **Replay** to see what led to it.
+
 ![Live overview with an active incident](docs/screenshots/overview.png)
 
 ## What it does
@@ -32,7 +35,7 @@ before a fault. Kiroween 2026, category: Resurrection.
 | Modbus TCP polling (read only) of two simulated machines, one with float32 CDAB and Modicon addresses | AI register mapping from PDF manuals (planned, would always need human approval) |
 | Edge anomaly detection with rule-based diagnosis, no cloud. Optional "Explain this event" (Gemini when a key is set, otherwise a labelled rule-based text; tested with a fake model, not yet against the live Gemini API) | Real-model verification of the explanation and any LLM-written text beyond it |
 | Durable SQLite outbox, MQTT delivery, survives broker outages | Real hardware and Modbus RTU: only the simulator was used |
-| REST and WebSocket API, live dashboard, replay of stored history | A hosted public demo URL (the Compose and Caddy setup is ready, see [deployment](docs/deployment.md)) |
+| REST and WebSocket API, live dashboard, replay of stored history | A production-grade host: the public demo is one free 1 GB VM (see [deployment](docs/deployment.md)) |
 | Docker Compose stack, smoke test, browser scenarios, benchmark | Authentication, TLS to the broker (see [security](SECURITY.md) and the [roadmap](docs/roadmap.md)) |
 
 ## Run it

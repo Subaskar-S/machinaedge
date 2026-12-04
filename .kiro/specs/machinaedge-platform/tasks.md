@@ -96,8 +96,8 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
     - _Requirements: 2.1, 4.3_
   - [x] 7.2 End-to-end run: simulator to gateway to SQLite, verified with the read-only SQLite MCP
     - _Requirements: 2.1, 4.1_
-  - [ ] 7.3 Dockerfile (multi-stage, ARM64 and x86_64)
-    - `edge/Dockerfile` is written but not built yet; build and run it once with the Compose stack (task 13)
+  - [x] 7.3 Dockerfile (multi-stage, ARM64 and x86_64)
+    - Built and run in the Compose stack (task 13, smoke test and browser runs). ARM64 built locally; x86_64 built by the CI `stack` job.
     - _Requirements: 13.1_
 
 - [x] 8. Checkpoint: pipeline works without MQTT
