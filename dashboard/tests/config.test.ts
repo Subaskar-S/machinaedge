@@ -18,3 +18,13 @@ describe("config", () => {
     ).toBe("ws://x/y");
   });
 });
+
+describe("build-time values", () => {
+  it("reach the bundle: the source names each NEXT_PUBLIC variable in full", async () => {
+    // A regression guard: `process.env[...]` lookups are not inlined by Next.js in the browser.
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(`${process.cwd()}/src/lib/config.ts`, "utf-8");
+    expect(source).toContain("process.env.NEXT_PUBLIC_API_BASE_URL");
+    expect(source).toContain("process.env.NEXT_PUBLIC_WS_URL");
+  });
+});

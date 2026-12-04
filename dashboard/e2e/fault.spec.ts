@@ -29,10 +29,13 @@ test("fault: incident with diagnosis appears and can be replayed", async ({ page
   const flag = page.getByRole("button", { name: /^Jump to/ }).first();
   await expect(flag).toBeVisible();
 
+  // A click on a flag jumps to that event, whatever position playback started at.
   const clock = page.locator("[data-replay-clock]");
-  const before = await clock.textContent();
+  const label = (await flag.getAttribute("aria-label")) ?? "";
+  const time = /at (\d{2}:\d{2}:\d{2} UTC)/.exec(label)?.[1];
+  expect(time, `no time in "${label}"`).toBeDefined();
   await flag.click();
-  await expect(clock).not.toHaveText(before ?? "");
+  await expect(clock).toContainText(time ?? "");
   await expect(page.locator("[data-event]").first()).toBeVisible();
 
   // Step to the next event when there is one, then let playback run.
