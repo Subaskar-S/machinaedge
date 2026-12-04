@@ -2,7 +2,7 @@
 #   docker build -f dashboard/Dockerfile -t machinaedge-dashboard \
 #     --build-arg NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 .
 # The API address is compiled into the browser bundle, so it is a build argument.
-FROM node:24-slim AS build
+FROM node:26-slim AS build
 RUN corepack enable
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -19,7 +19,7 @@ ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL NEXT_PUBLIC_WS_URL=$NEXT_
     NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @machinaedge/dashboard build
 
-FROM node:24-slim AS runtime
+FROM node:26-slim AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 WORKDIR /app
 COPY --from=build --chown=node:node /repo/dashboard/.next/standalone ./
