@@ -171,6 +171,7 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
     - _Requirements: 13.6, 13.7_
   - [ ] 13.6 Caddy reverse proxy profile and a public demo VM with HTTPS, only after 13.1 to 13.5 pass locally (ADR 0002)
     - Modbus and control ports not published, fault endpoints rate limited
+    - Done and verified locally: `caddy` service in the `public` profile, `infrastructure/caddy/Caddyfile`, backend rate limit (`429 rate_limited`), `docs/deployment.md`, e2e through `https://localhost:8443`. Open: the public VM, domain and a real certificate (owner).
     - _Requirements: 13.3_
   - [x] 13.7 `make bench`: samples per second, p99 poll-to-commit latency, resident memory, binary size
     - Results in `docs/benchmarks.md`. The gateway now logs `poll_to_commit_latency` (p50, p99, max over its last 1000 cycles) every 300 cycles.

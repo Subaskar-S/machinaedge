@@ -59,7 +59,7 @@ Python simulator --Modbus TCP--> C++ gateway --> SQLite (single writer: the gate
 | `dashboard/` | TypeScript (Next.js) | Live view, incidents, events, connectivity, replay |
 | `contracts/` | JSON Schema, Zod | One source of truth for telemetry, anomaly and status messages |
 
-More: [architecture](docs/architecture.md), [data contracts](docs/data-contracts.md),
+More: [public deployment](docs/deployment.md), [benchmarks](docs/benchmarks.md), [architecture](docs/architecture.md), [data contracts](docs/data-contracts.md),
 [Modbus conventions](docs/modbus-conventions.md), [roadmap](docs/roadmap.md).
 
 ## Develop and test
@@ -77,8 +77,8 @@ make demo        # start the stack, record a three-minute scenario, open the rep
 make bench       # measure the gateway: samples/s, p99 latency, memory (see docs/benchmarks.md)
 ```
 
-Last full `make check` on the author's Mac: 249 C++ tests (also under AddressSanitizer), 289 Python
-unit tests, 22 integration tests against the real simulator and gateway, 29 contract tests, 160
+Last full `make check` on the author's Mac: 249 C++ tests (also under AddressSanitizer), 295 Python
+unit tests, 22 integration tests against the real simulator and gateway, 29 contract tests, 163
 dashboard tests. `tools/smoke_test.py` and the four browser scenarios (`make e2e`) passed against the Docker Compose stack. Properties
 (decode/encode round trip, address conversion, no sample lost across broker outages, paging) are
 tested with generated inputs.

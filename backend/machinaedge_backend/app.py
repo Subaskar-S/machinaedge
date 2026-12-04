@@ -60,6 +60,7 @@ from machinaedge_backend.models import (
     to_wire,
 )
 from machinaedge_backend.mqtt_subscriber import MqttSubscriber
+from machinaedge_backend.rate_limit import SlidingWindowLimit
 from machinaedge_backend.simulator_client import SimulatorClient
 from machinaedge_backend.timeutil import InvalidTimestampError, format_utc, normalise, now_utc
 
@@ -84,6 +85,7 @@ class Runtime:
     ingestor: Ingestor
     subscriber: MqttSubscriber
     simulator: SimulatorClient
+    fault_limit: SlidingWindowLimit
 
 
 def get_runtime(request: Request) -> Runtime:
@@ -123,6 +125,7 @@ def create_app(
             ingestor=ingestor,
             subscriber=MqttSubscriber(settings, ingestor),
             simulator=SimulatorClient(settings.simulator_url, simulator_transport),
+            fault_limit=SlidingWindowLimit(settings.fault_rate_per_minute),
         )
         app.state.runtime = runtime
         await asyncio.to_thread(_seed_live_state, runtime)
@@ -365,6 +368,15 @@ def _add_read_routes(app: FastAPI) -> None:
 # ------------------------------------------------------------------ simulator proxy
 
 
+def _enforce_fault_limit(runtime: Runtime) -> None:
+    if not runtime.fault_limit.try_acquire():
+        raise ApiError(
+            429,
+            "rate_limited",
+            f"too many fault changes; try again in {runtime.fault_limit.retry_after()} s",
+        )
+
+
 def _add_simulator_routes(app: FastAPI) -> None:
     @app.get("/api/simulator/machines", response_model=SimulatorMachinesResponse, tags=["demo"])
     async def simulator_machines(runtime: RuntimeDep) -> JSONResponse:
@@ -374,12 +386,14 @@ def _add_simulator_routes(app: FastAPI) -> None:
 
     @app.post("/api/simulator/fault", response_model=SimulatorMachine, tags=["demo"])
     async def inject_fault(runtime: RuntimeDep, request: FaultRequest) -> JSONResponse:
-        """Inject a fault into a simulated machine (demo only)."""
+        """Inject a fault into a simulated machine (demo only, rate limited)."""
+        _enforce_fault_limit(runtime)
         return JSONResponse(to_wire(await runtime.simulator.inject(request)))
 
     @app.delete("/api/simulator/fault", response_model=SimulatorMachine, tags=["demo"])
     async def clear_fault(runtime: RuntimeDep, machine_id: MachineIdParam) -> JSONResponse:
-        """Return a simulated machine to normal."""
+        """Return a simulated machine to normal (demo only, rate limited)."""
+        _enforce_fault_limit(runtime)
         return JSONResponse(to_wire(await runtime.simulator.clear(machine_id)))
 
 

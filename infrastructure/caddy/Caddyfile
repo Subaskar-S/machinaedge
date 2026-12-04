@@ -1,0 +1,25 @@
+# Public demo entry point: one HTTPS origin for the dashboard and the API.
+# Caddy gets and renews the certificate by itself when MACHINAEDGE_DOMAIN is a real name that
+# points at this machine (ports 80 and 443 must be reachable). Without it, it serves
+# https://localhost with a local certificate, which is how `make public-local` is tried.
+{$MACHINAEDGE_DOMAIN:localhost} {
+	encode zstd gzip
+
+	# API and live feed go to the backend, everything else to the dashboard.
+	@backend path /api/* /ws/*
+	reverse_proxy @backend backend:8000
+
+	reverse_proxy dashboard:3000
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+
+	log {
+		output stderr
+		level WARN
+	}
+}

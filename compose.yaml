@@ -67,5 +67,25 @@ services:
       - "127.0.0.1:${MACHINAEDGE_DASHBOARD_PORT:-3000}:3000"
     restart: unless-stopped
 
+  # Public demo only: `docker compose --profile public up -d`. HTTPS in front of dashboard and API.
+  caddy:
+    profiles: ["public"]
+    image: caddy:2
+    depends_on:
+      dashboard: { condition: service_healthy }
+      backend: { condition: service_healthy }
+    environment:
+      MACHINAEDGE_DOMAIN: ${MACHINAEDGE_DOMAIN:-localhost}
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    ports:
+      - "${MACHINAEDGE_PUBLIC_HTTP_PORT:-80}:80"
+      - "${MACHINAEDGE_PUBLIC_HTTPS_PORT:-443}:443"
+    restart: unless-stopped
+
 volumes:
   gateway-data:
+  caddy-data:
+  caddy-config:

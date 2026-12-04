@@ -10,6 +10,7 @@ DEFAULT_MQTT_PORT = 1883
 DEFAULT_SIMULATOR_URL = "http://simulator:5021"
 DEFAULT_CORS_ORIGINS = "http://localhost:3000"
 DEFAULT_HTTP_PORT = 8000
+DEFAULT_FAULT_RATE = 30
 MAX_PORT = 65535
 
 
@@ -30,6 +31,19 @@ def _port(environ: Mapping[str, str], name: str, default: int) -> int:
     return value
 
 
+def _non_negative(environ: Mapping[str, str], name: str, default: int) -> int:
+    raw = environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError as error:
+        raise ConfigError(f"{name} must be an integer") from error
+    if value < 0:
+        raise ConfigError(f"{name} must not be negative")
+    return value
+
+
 @dataclass(frozen=True)
 class Settings:
     database_path: Path
@@ -41,6 +55,8 @@ class Settings:
     cors_origins: tuple[str, ...]
     http_host: str
     http_port: int
+    #: Fault injections allowed per minute for everyone together; 0 turns the limit off.
+    fault_rate_per_minute: int = DEFAULT_FAULT_RATE
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "Settings":
@@ -57,4 +73,7 @@ class Settings:
             # Localhost by default; the Compose file sets 0.0.0.0 inside the container.
             http_host=env.get("MACHINAEDGE_BACKEND_HOST", "127.0.0.1"),
             http_port=_port(env, "MACHINAEDGE_BACKEND_PORT", DEFAULT_HTTP_PORT),
+            fault_rate_per_minute=_non_negative(
+                env, "MACHINAEDGE_FAULT_RATE_PER_MINUTE", DEFAULT_FAULT_RATE
+            ),
         )
