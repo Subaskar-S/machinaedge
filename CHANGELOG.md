@@ -22,6 +22,11 @@ there is no tagged release yet, so everything is under Unreleased.
   fallback with the reason; property tests P11 and P12.
 - Live public demo at https://machinaedge.duckdns.org (Oracle Cloud Always Free VM).
 
+### Changed
+- The overview shows loading placeholders until the first status answer arrives, instead of "No
+  machines yet".
+- README rewritten with a table of contents, configuration and API tables, and a verified-results table.
+
 ### Fixed
 - The dashboard in Docker ignored `NEXT_PUBLIC_*` build values and always called
   `http://localhost:8000`.

@@ -93,6 +93,8 @@ Trying it on a laptop first: set `MACHINAEDGE_DOMAIN=localhost`, `MACHINAEDGE_PU
 
 ## Updating and stopping
 
-`git pull && docker compose --profile public up -d --build` keeps the history (named volume
-`<project>_gateway-data`). `docker compose --profile public down` stops everything and keeps the
+On a machine with enough memory, `git pull && docker compose --profile public up -d --build` keeps the
+history (named volume `<project>_gateway-data`). On the 1 GB VM do not build there: build the images
+elsewhere and copy them as described above, then run `docker compose --profile public up -d --no-build`
+(add a service name, for example `dashboard`, to restart only that one). History is kept either way. `docker compose --profile public down` stops everything and keeps the
 volume; add `-v` to delete the history.
