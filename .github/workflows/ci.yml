@@ -16,7 +16,7 @@ jobs:
   cpp:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
       - name: Install system packages
         run: sudo apt-get update && sudo apt-get install -y ninja-build cmake pkg-config libgtest-dev nlohmann-json3-dev libmodbus-dev libsqlite3-dev libmosquitto-dev mosquitto mosquitto-clients
@@ -40,7 +40,7 @@ jobs:
   python:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --frozen
       - run: make py-lint py-format-check py-types py-test
@@ -48,7 +48,7 @@ jobs:
   typescript:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -63,7 +63,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
