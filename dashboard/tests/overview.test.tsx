@@ -208,6 +208,16 @@ describe("Overview", () => {
     expect(notice?.parentElement?.closest("[role='status'], [role='alert']")).toBeNull();
   });
 
+  it("shows loading placeholders, not an empty message, before the first answer", () => {
+    renderDashboard(
+      fakeApi({
+        getMachines: () => new Promise(() => undefined),
+        getStatus: () => new Promise(() => undefined),
+      }),
+    );
+    expect(document.querySelector("[data-loading='machines']")).not.toBeNull();
+    expect(screen.queryByText(/No machines yet/)).toBeNull();
+  });
   it("starts with calm placeholders when no machine has reported yet", async () => {
     renderDashboard(
       fakeApi({

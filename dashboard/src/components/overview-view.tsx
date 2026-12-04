@@ -13,6 +13,7 @@ import { IncidentBanner, deriveIncidents, type Incident } from "./incident-banne
 import { IntroStrip } from "./intro-strip";
 import { MachinePanel } from "./machine-panel";
 import { NoticeBar } from "./notice-bar";
+import { Skeleton } from "./ui/skeleton";
 import { TrendPanel } from "./trend-panel";
 
 export function OverviewView() {
@@ -55,7 +56,17 @@ export function OverviewView() {
       {incidents.length === 0 ? <IntroStrip /> : <IncidentBanner incidents={incidents} />}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="flex min-w-0 flex-col gap-6">
-          {ids.length === 0 ? (
+          {ids.length === 0 && status === null && statusError == null ? (
+            <div
+              className="grid gap-6 md:grid-cols-2"
+              aria-busy="true"
+              aria-label="Connecting to the gateway…"
+              data-loading="machines"
+            >
+              <Skeleton className="h-64 rounded-lg" />
+              <Skeleton className="h-64 rounded-lg" />
+            </div>
+          ) : ids.length === 0 ? (
             <p
               className="rounded-lg border border-dashed border-border p-10 text-center text-muted-foreground"
               data-empty="machines"
