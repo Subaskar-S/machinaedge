@@ -2,7 +2,7 @@
 #   docker build -f edge/Dockerfile -t machinaedge-gateway .
 # Works for linux/amd64 and linux/arm64 (the build runs natively on the target architecture).
 
-FROM ubuntu:24.04 AS build
+FROM ubuntu:25.10 AS build
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update -qq \
  && apt-get install -y -qq --no-install-recommends ninja-build cmake pkg-config g++ \
@@ -17,7 +17,7 @@ RUN cmake -S . -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMACHINAEDGE_BUILD
       -DMACHINAEDGE_WARNINGS_AS_ERRORS=ON \
  && cmake --build /build --target machinaedge_gateway
 
-FROM ubuntu:24.04 AS runtime
+FROM ubuntu:25.10 AS runtime
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update -qq \
  && apt-get install -y -qq --no-install-recommends libmodbus5 libsqlite3-0 libmosquitto1 \
