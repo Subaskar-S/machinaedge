@@ -2,6 +2,7 @@
 #include "machinaedge/anomaly_detector.hpp"
 #include "machinaedge/clock.hpp"
 #include "machinaedge/id_generator.hpp"
+#include "machinaedge/latency_window.hpp"
 #include "machinaedge/logger.hpp"
 #include "machinaedge/machine_config.hpp"
 #include "machinaedge/modbus_transport.hpp"
@@ -14,6 +15,9 @@
 #include <memory>
 #include <mutex>
 namespace machinaedge {
+/// Cycles kept for the latency percentiles, and how many cycles pass between two reports.
+inline constexpr std::size_t kLatencyWindowSize = 1000;
+inline constexpr std::size_t kLatencyReportEvery = 300;
 /// One machine's pipeline: poll, detect anomalies, store (requirements 2.1, 4.1, 4.3).
 ///
 /// A failed poll gives no sample, but it can still give `stale_data` or `communication_loss`
@@ -37,6 +41,7 @@ class MachineWorker {
     void store_sample(const Sample& sample, const std::vector<AnomalyEvent>& events);
     void note_failure(const ModbusError& error);
     void log_events(const std::vector<AnomalyEvent>& events);
+    void record_cycle_latency(std::chrono::steady_clock::time_point started);
     std::string machine_id_;
     Poller poller_;
     AnomalyDetector detector_;
@@ -46,5 +51,6 @@ class MachineWorker {
     mutable std::mutex link_mutex_;
     LinkStatus link_snapshot_;
     LinkState last_logged_state_{LinkState::kDisconnected};
+    LatencyWindow latency_{kLatencyWindowSize};
 };
 }  // namespace machinaedge

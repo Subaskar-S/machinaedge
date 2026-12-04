@@ -72,11 +72,14 @@ make bootstrap   # Python 3.12 venv, pnpm packages, git hooks
 make check       # format, build, C++ tests, ASan, clang-tidy, ruff, mypy, pytest, vitest
 make dev-stack   # whole stack without Docker (needs `make cpp-build` and Mosquitto)
 make smoke       # inject a fault into a running stack and assert the anomaly reaches the API
+make e2e         # browser scenarios (normal, fault, broker outage) against the running stack
+make demo        # start the stack, record a three-minute scenario, open the replay
+make bench       # measure the gateway: samples/s, p99 latency, memory (see docs/benchmarks.md)
 ```
 
-Last full `make check` on the author's Mac: 243 C++ tests (also under AddressSanitizer), 289 Python
+Last full `make check` on the author's Mac: 249 C++ tests (also under AddressSanitizer), 289 Python
 unit tests, 22 integration tests against the real simulator and gateway, 29 contract tests, 160
-dashboard tests. `tools/smoke_test.py` passed against the Docker Compose stack. Properties
+dashboard tests. `tools/smoke_test.py` and the four browser scenarios (`make e2e`) passed against the Docker Compose stack. Properties
 (decode/encode round trip, address conversion, no sample lost across broker outages, paging) are
 tested with generated inputs.
 

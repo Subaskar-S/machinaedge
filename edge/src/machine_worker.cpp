@@ -29,11 +29,15 @@ MachineWorker::MachineWorker(const MachineConfig& config,
       detector_(config, ids), storage_(&storage), clock_(&clock), logger_(&logger),
       link_snapshot_(poller_.status()) {}
 std::chrono::milliseconds MachineWorker::step() {
+    // Wall time of one cycle, from the start of the Modbus read to the end of the SQLite commit.
+    // It is only measured and reported; it never changes what the worker does.
+    const auto started = std::chrono::steady_clock::now();
     PollResult result = poller_.poll_once();
     if (result.ok()) {
         const Sample& sample = result.value();
         const std::vector<AnomalyEvent> events = detector_.evaluate(sample);
         store_sample(sample, events);
+        record_cycle_latency(started);
     } else {
         note_failure(result.error());
         const std::vector<AnomalyEvent> events =
@@ -66,6 +70,20 @@ void MachineWorker::store_sample(const Sample& sample, const std::vector<Anomaly
                      {{"machine_id", machine_id_}, {"state", to_string(state)}});
         last_logged_state_ = state;
     }
+}
+void MachineWorker::record_cycle_latency(std::chrono::steady_clock::time_point started) {
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    latency_.add(std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count());
+    if (latency_.unreported() < kLatencyReportEvery) {
+        return;
+    }
+    latency_.mark_reported();
+    logger_->log(LogLevel::kInfo, "poll_to_commit_latency",
+                 {{"machine_id", machine_id_},
+                  {"samples", latency_.size()},
+                  {"p50_us", latency_.percentile(0.50)},
+                  {"p99_us", latency_.percentile(0.99)},
+                  {"max_us", latency_.max()}});
 }
 void MachineWorker::note_failure(const ModbusError& error) {
     const LinkStatus& status = poller_.status();

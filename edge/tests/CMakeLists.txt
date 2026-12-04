@@ -23,6 +23,7 @@ add_executable(machinaedge_core_tests
     test_outbox_dispatcher.cpp
     test_poller.cpp
     test_register_codec.cpp
+    test_latency_window.cpp
     test_rolling_stats.cpp
     test_source_guards.cpp
     test_status_message.cpp

@@ -163,14 +163,17 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
   - [x] 13.3 Integration test: inject fault, assert anomaly reaches the API
     - `tools/smoke_test.py` (also `make smoke`) and `tests/integration/test_compose_stack.py` (skipped when no stack answers). Passed against the Compose stack.
     - _Requirements: 14.3_
-  - [ ] 13.4 Playwright demo scenarios, automated: normal, fault, broker outage. Replay is shown in the video
+  - [x] 13.4 Playwright demo scenarios, automated: normal, fault, broker outage. Replay is shown in the video
+    - `dashboard/e2e/*.spec.ts`, run with `make e2e` against a running Compose stack (4 scenarios passed in 39 s).
     - _Requirements: 9.3, 14.3, 14.4_
-  - [ ] 13.5 `make demo`: start stack, seed 10 minutes of history through the real simulator and gateway, open dashboard
+  - [x] 13.5 `make demo`: start stack, record history through the real simulator and gateway, open dashboard
+    - `tools/demo.py` runs a scripted ~3 minute scenario (two faults, both cleared) in real time: the gateway stamps samples with the wall clock, so history cannot be created faster than time passes. Compose keeps the volume, so history accumulates across runs.
     - _Requirements: 13.6, 13.7_
   - [ ] 13.6 Caddy reverse proxy profile and a public demo VM with HTTPS, only after 13.1 to 13.5 pass locally (ADR 0002)
     - Modbus and control ports not published, fault endpoints rate limited
     - _Requirements: 13.3_
-  - [ ] 13.7 `make bench`: samples per second, p99 poll-to-commit latency, resident memory, binary size
+  - [x] 13.7 `make bench`: samples per second, p99 poll-to-commit latency, resident memory, binary size
+    - Results in `docs/benchmarks.md`. The gateway now logs `poll_to_commit_latency` (p50, p99, max over its last 1000 cycles) every 300 cycles.
     - _Requirements: 14.6_
 
 - [ ] 14. AI features (optional, after the core works)

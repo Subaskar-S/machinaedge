@@ -7,7 +7,7 @@ UV          := uv run --frozen
 # CMake's compiler wrapper adds the macOS SDK implicitly; clang-tidy needs it spelled out.
 TIDY_EXTRA  := $(shell [ "$$(uname)" = Darwin ] && echo "--extra-arg=-isysroot$$(xcrun --show-sdk-path)")
 
-.PHONY: help bootstrap check fix sim-run smoke integration-test linux-check \
+.PHONY: help bootstrap check fix sim-run smoke e2e demo bench integration-test linux-check \
         dev-stack backend-run cpp-configure cpp-build cpp-test cpp-asan cpp-format cpp-format-check cpp-tidy \
         py-lint py-format-check py-types py-test \
         ts-install ts-format-check ts-lint ts-types ts-test \
@@ -77,6 +77,16 @@ py-test: ## pytest (unit + contract tests)
 
 smoke: ## Fault injection end to end against a running stack (docker compose up -d --build)
 	$(UV) python tools/smoke_test.py $(SMOKE_ARGS)
+
+demo: ## Start the Compose stack, record a ~3 minute scenario through the real stack, open the replay
+	docker compose up -d --build
+	$(UV) python tools/demo.py $(DEMO_ARGS)
+
+bench: ## Measure the gateway in Compose (samples/s, p99 latency, memory, binary size); needs the stack up
+	$(UV) python tools/bench.py $(BENCH_ARGS)
+
+e2e: ## Browser scenarios (normal, fault, broker outage) against a running Compose stack; see dashboard/playwright.config.ts
+	cd dashboard && E2E_DOCKER=$${E2E_DOCKER:-1} pnpm exec playwright test
 
 integration-test: cpp-test ## Real C++ client vs real simulator; C++ output vs JSON Schemas (no mocks)
 	$(UV) pytest -m integration tests/integration

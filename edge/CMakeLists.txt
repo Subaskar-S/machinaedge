@@ -22,6 +22,7 @@ add_library(machinaedge_core STATIC
     src/diagnosis_engine.cpp
     src/gateway.cpp
     src/id_generator.cpp
+    src/latency_window.cpp
     src/libmodbus_transport.cpp
     src/logger.cpp
     src/machine_config.cpp

@@ -72,6 +72,24 @@ class WorkerTest : public ::testing::Test {
     FakeTransport* transport{nullptr};
     std::unique_ptr<MachineWorker> worker;
 };
+TEST_F(WorkerTest, ReportsPollToCommitLatencyEveryFewHundredCycles) {
+    for (std::size_t cycle = 0; cycle + 1 < kLatencyReportEvery; ++cycle) {
+        (void)worker->step();
+        clock.advance(1s);
+    }
+    EXPECT_EQ(count_log("poll_to_commit_latency"), 0);
+    (void)worker->step();
+    ASSERT_EQ(count_log("poll_to_commit_latency"), 1);
+    for (const Json& line : log_lines()) {
+        if (line.at("event") != "poll_to_commit_latency") {
+            continue;
+        }
+        EXPECT_EQ(line.at("machine_id"), "machine-01");
+        EXPECT_EQ(line.at("samples").get<std::size_t>(), kLatencyReportEvery);
+        EXPECT_LE(line.at("p50_us").get<std::int64_t>(), line.at("p99_us").get<std::int64_t>());
+        EXPECT_LE(line.at("p99_us").get<std::int64_t>(), line.at("max_us").get<std::int64_t>());
+    }
+}
 TEST_F(WorkerTest, ASuccessfulPollStoresTelemetryAndReturnsThePollInterval) {
     EXPECT_EQ(worker->step(), 1000ms);
     EXPECT_EQ(raw().integer("SELECT COUNT(*) FROM telemetry"), 1);

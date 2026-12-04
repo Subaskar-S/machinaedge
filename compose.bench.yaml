@@ -1,0 +1,6 @@
+# Used only by tools/bench.py: the gateway polls with the machine configs it writes to
+# data/bench/machines (same files, shorter poll interval). Not part of the demo stack.
+services:
+  gateway:
+    volumes:
+      - ./data/bench/machines:/etc/machinaedge/machines:ro
