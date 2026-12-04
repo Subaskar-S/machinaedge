@@ -93,6 +93,28 @@ export const SimulatorMachinesResponse = z.strictObject({
   items: z.array(SimulatorMachine),
 });
 
+export const FallbackReason = z.enum([
+  "not_configured",
+  "unreachable",
+  "timeout",
+  "bad_response",
+  "rate_limited",
+]);
+export type FallbackReason = z.infer<typeof FallbackReason>;
+
+/** `POST /api/ai/explain`: advisory text, labelled with where it came from. */
+export const Explanation = z.strictObject({
+  event_id: z.uuid(),
+  source: z.enum(["ai", "rule_based"]),
+  model: z.string().optional(),
+  fallback_reason: FallbackReason.optional(),
+  summary: z.string().min(1),
+  checks: z.array(z.string()),
+  evidence: z.array(z.string()),
+  advisory: z.string(),
+});
+export type Explanation = z.infer<typeof Explanation>;
+
 /** One frame on `/ws/telemetry`: `{schema_version, type, data}`. */
 export const WsFrame = z.discriminatedUnion("type", [
   z.strictObject({

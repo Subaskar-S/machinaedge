@@ -139,3 +139,35 @@ describe("ApiClient", () => {
     );
   });
 });
+
+describe("ApiClient.explainEvent", () => {
+  const eventId = "11111111-1111-4111-8111-111111111111";
+  const body = {
+    event_id: eventId,
+    source: "rule_based",
+    fallback_reason: "not_configured",
+    summary: "Likely cause: cooling failure",
+    checks: ["Check cooling airflow"],
+    evidence: ["Event: threshold_high"],
+    advisory: "Advisory only.",
+  };
+
+  it("posts the event id and parses the labelled explanation", async () => {
+    const fetcher = vi.fn(() => Promise.resolve(respond(body)));
+    const result = await client(fetcher).explainEvent(eventId);
+    expect(result.source).toBe("rule_based");
+    expect(fetcher).toHaveBeenCalledWith(
+      `${BASE}/api/ai/explain`,
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ event_id: eventId }) }),
+    );
+  });
+
+  it("rejects an answer that has no source label", async () => {
+    const unlabelled: Record<string, unknown> = { ...body };
+    delete unlabelled.source;
+    const failure = await client(() => Promise.resolve(respond(unlabelled)))
+      .explainEvent(eventId)
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ContractError);
+  });
+});

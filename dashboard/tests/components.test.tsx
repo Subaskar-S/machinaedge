@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ConnectivityChain } from "@/components/connectivity-chain";
 import { EventLog } from "@/components/event-log";
@@ -301,5 +301,56 @@ describe("deriveIncidents", () => {
     expect(incidents).toHaveLength(1);
     expect(incidents[0]).toMatchObject({ machineId: "machine-01", severity: "critical" });
     expect(incidents[0]?.diagnosis?.likely_cause).toBe("Motor bearing wear suspected");
+  });
+});
+
+describe("EventLog explanation", () => {
+  const event = anomaly({ severity: "high", timestamp: "2026-12-04T10:00:09.000Z" });
+  const base = {
+    event_id: event.event_id,
+    summary: "The bearing is likely wearing.",
+    checks: ["Inspect the bearing."],
+    evidence: ["Reading: temperature = 90 celsius"],
+    advisory: "Advisory only. Nothing here is executed or changes a machine.",
+  };
+
+  it("offers no button unless an explain function is given", () => {
+    render(<EventLog events={[event]} />);
+    expect(screen.queryByRole("button", { name: "Explain this event" })).toBeNull();
+  });
+
+  it("labels an AI answer with its model and lists the evidence", async () => {
+    const user = userEvent.setup();
+    const explain = vi.fn().mockResolvedValue({ ...base, source: "ai", model: "test-model" });
+    render(<EventLog events={[event]} explain={explain} />);
+    await user.click(screen.getByRole("button", { name: "Explain this event" }));
+    const view = await screen.findByText(base.summary);
+    const box = view.closest("[data-explanation]") as HTMLElement;
+    expect(box).toHaveAttribute("data-explanation", "ai");
+    expect(box).toHaveTextContent("AI-generated · test-model");
+    expect(box).toHaveTextContent("Reading: temperature = 90 celsius");
+    expect(explain).toHaveBeenCalledWith(event.event_id);
+  });
+
+  it("labels a rule-based answer and says why the AI was not used", async () => {
+    const user = userEvent.setup();
+    const explain = vi
+      .fn()
+      .mockResolvedValue({ ...base, source: "rule_based", fallback_reason: "unreachable" });
+    render(<EventLog events={[event]} explain={explain} />);
+    await user.click(screen.getByRole("button", { name: "Explain this event" }));
+    const box = (await screen.findByText(base.summary)).closest("[data-explanation]");
+    expect(box).toHaveAttribute("data-explanation", "rule_based");
+    expect(box).toHaveTextContent("Rule-based");
+    expect(box).toHaveTextContent("AI not used: the AI service could not be reached");
+  });
+
+  it("shows a calm message when the request fails and allows a retry", async () => {
+    const user = userEvent.setup();
+    const explain = vi.fn().mockRejectedValue(new Error("down"));
+    render(<EventLog events={[event]} explain={explain} />);
+    await user.click(screen.getByRole("button", { name: "Explain this event" }));
+    expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Explain this event" })).toBeInTheDocument();
   });
 });

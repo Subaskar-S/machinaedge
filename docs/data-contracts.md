@@ -59,7 +59,7 @@ anomalies, status, simulator control) are described by the OpenAPI document at `
   `invalid_timestamp`), because stored timestamps are compared as text.
 - Error codes are stable: `invalid_request`, `invalid_timestamp`, `invalid_time_range`,
   `invalid_cursor`, `unknown_machine`, `database_unavailable` (503), `simulator_unavailable` (502), `rate_limited` (429, the demo fault endpoints only),
-  `simulator_error` (502), `not_found`, `method_not_allowed`, `internal_error`. Every error carries a
+  `simulator_error` (502), `unknown_event` (404, `POST /api/ai/explain`), `not_found`, `method_not_allowed`, `internal_error`. Every error carries a
   `request_id`, also sent as the `X-Request-ID` header.
 
 ### WebSocket frames (`/ws/telemetry`)

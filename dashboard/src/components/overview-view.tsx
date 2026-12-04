@@ -15,7 +15,7 @@ import { NoticeBar } from "./notice-bar";
 import { TrendPanel } from "./trend-panel";
 
 export function OverviewView() {
-  const { live, status, statusError, connection, machines, now } = useDashboard();
+  const { api, live, status, statusError, connection, machines, now } = useDashboard();
   const ids = useMemo(
     () => knownMachineIds(live.latest, machines, status),
     [live.latest, machines, status],
@@ -84,7 +84,11 @@ export function OverviewView() {
             focus={focus}
           />
         </div>
-        <EventLog events={live.anomalies} className="xl:sticky xl:top-20 xl:self-start" />
+        <EventLog
+          events={live.anomalies}
+          className="xl:sticky xl:top-20 xl:self-start"
+          explain={(eventId) => api.explainEvent(eventId)}
+        />
       </div>
     </div>
   );

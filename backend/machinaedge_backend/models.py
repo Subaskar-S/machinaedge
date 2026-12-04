@@ -340,6 +340,10 @@ class FaultRequest(ApiModel):
     )
 
 
+class ExplainRequest(ApiModel):
+    event_id: Uuid
+
+
 class SimulatorMachine(ApiModel):
     machine_id: Identifier
     name: str

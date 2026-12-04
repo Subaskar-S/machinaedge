@@ -30,7 +30,7 @@ before a fault. Kiroween 2026, category: Resurrection.
 | Built, tested and shown in the demo | Not built yet |
 |---|---|
 | Modbus TCP polling (read only) of two simulated machines, one with float32 CDAB and Modicon addresses | AI register mapping from PDF manuals (planned, would always need human approval) |
-| Edge anomaly detection with rule-based diagnosis, no cloud | LLM fault explanations (planned, with a labelled fallback) |
+| Edge anomaly detection with rule-based diagnosis, no cloud. Optional "Explain this event" (Gemini when a key is set, otherwise a labelled rule-based text; tested with a fake model, not yet against the live Gemini API) | Real-model verification of the explanation and any LLM-written text beyond it |
 | Durable SQLite outbox, MQTT delivery, survives broker outages | Real hardware and Modbus RTU: only the simulator was used |
 | REST and WebSocket API, live dashboard, replay of stored history | A hosted public demo URL (the Compose and Caddy setup is ready, see [deployment](docs/deployment.md)) |
 | Docker Compose stack, smoke test, browser scenarios, benchmark | Authentication, TLS to the broker (see [security](SECURITY.md) and the [roadmap](docs/roadmap.md)) |

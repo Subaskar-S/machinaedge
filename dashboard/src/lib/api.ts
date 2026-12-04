@@ -14,6 +14,7 @@ import { apiBaseUrl } from "./config";
 import {
   AnomaliesResponse,
   ErrorResponse,
+  Explanation,
   LatestResponse,
   MachinesResponse,
   SimulatorMachine,
@@ -195,6 +196,20 @@ export class ApiClient {
       cursor = result.next_cursor;
     }
     return { items, truncated: true };
+  }
+
+  /** Advisory explanation of one stored anomaly. Falls back to rule-based text on the backend. */
+  explainEvent(eventId: string, signal?: AbortSignal) {
+    return this.request(
+      "/api/ai/explain",
+      Explanation,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event_id: eventId }),
+      },
+      signal,
+    );
   }
 
   async getSimulatorMachines(signal?: AbortSignal) {

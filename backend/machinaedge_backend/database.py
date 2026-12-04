@@ -168,6 +168,13 @@ class GatewayDatabase:
             rows = connection.execute(sql, params).fetchall()
         return [e for r in rows if (e := _anomaly(str(r[0]))) is not None]
 
+    def anomaly_by_id(self, event_id: str) -> AnomalyEvent | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT payload_json FROM anomalies WHERE event_id = ?", (event_id,)
+            ).fetchone()
+        return None if row is None else _anomaly(str(row[0]))
+
 
 def _telemetry(text: str) -> TelemetryMessage | None:
     try:

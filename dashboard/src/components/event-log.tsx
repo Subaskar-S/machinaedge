@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { describeReading, kindLabel, type Severity } from "@/lib/alerts";
 import { formatClock, titleCase } from "@/lib/format";
-import type { AnomalyEvent } from "@/lib/schemas";
+import type { AnomalyEvent, Explanation, FallbackReason } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 
 import { SEVERITY_BORDER, SEVERITY_TEXT, SeverityMark, severityLabel } from "./severity-mark";
@@ -47,7 +48,99 @@ export function DiagnosisCallout({
   );
 }
 
-export function EventRow({ event }: { event: AnomalyEvent }) {
+export type ExplainFn = (eventId: string) => Promise<Explanation>;
+
+export const FALLBACK_TEXT: Record<FallbackReason, string> = {
+  not_configured: "no AI model is configured",
+  unreachable: "the AI service could not be reached",
+  timeout: "the AI service did not answer in time",
+  bad_response: "the AI answer could not be used",
+  rate_limited: "the AI request limit was reached",
+};
+
+type ExplainState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "done"; explanation: Explanation }
+  | { kind: "error" };
+
+/** Asks the backend for a plain-language explanation. Advisory text only, never an action. */
+export function ExplainPanel({ eventId, explain }: { eventId: string; explain: ExplainFn }) {
+  const [state, setState] = useState<ExplainState>({ kind: "idle" });
+  const request = () => {
+    setState({ kind: "loading" });
+    explain(eventId).then(
+      (explanation) => {
+        setState({ kind: "done", explanation });
+      },
+      () => {
+        setState({ kind: "error" });
+      },
+    );
+  };
+  return (
+    <div className="mt-2" data-explain={state.kind}>
+      {state.kind === "idle" || state.kind === "error" ? (
+        <Button type="button" variant="outline" size="sm" onClick={request}>
+          Explain this event
+        </Button>
+      ) : null}
+      {state.kind === "loading" ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          Preparing an explanation…
+        </p>
+      ) : null}
+      {state.kind === "error" ? (
+        <p className="mt-1 text-sm text-muted-foreground" role="status">
+          The explanation could not be loaded. Monitoring is not affected.
+        </p>
+      ) : null}
+      {state.kind === "done" ? <ExplanationView explanation={state.explanation} /> : null}
+    </div>
+  );
+}
+
+export function ExplanationView({ explanation }: { explanation: Explanation }) {
+  const isAi = explanation.source === "ai";
+  return (
+    <div
+      className="flex flex-col gap-2 rounded-sm border-l-2 border-primary bg-muted/50 p-3 text-sm"
+      data-explanation={explanation.source}
+    >
+      <p>
+        <Badge variant={isAi ? "default" : "outline"}>
+          {isAi
+            ? `AI-generated${explanation.model ? ` · ${explanation.model}` : ""}`
+            : "Rule-based"}
+        </Badge>
+        {!isAi && explanation.fallback_reason ? (
+          <span className="ml-2 text-xs text-muted-foreground">
+            AI not used: {FALLBACK_TEXT[explanation.fallback_reason]}
+          </span>
+        ) : null}
+      </p>
+      <p className="font-medium">{explanation.summary}</p>
+      {explanation.checks.length > 0 ? (
+        <ul className="list-disc pl-5">
+          {explanation.checks.map((check) => (
+            <li key={check}>{check}</li>
+          ))}
+        </ul>
+      ) : null}
+      <details className="text-xs text-muted-foreground">
+        <summary className="cursor-pointer">Evidence used</summary>
+        <ul className="readout mt-1 flex flex-col gap-0.5">
+          {explanation.evidence.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </details>
+      <p className="text-xs text-muted-foreground">{explanation.advisory}</p>
+    </div>
+  );
+}
+
+export function EventRow({ event, explain }: { event: AnomalyEvent; explain?: ExplainFn }) {
   const reading = describeReading(event);
   return (
     <li
@@ -70,6 +163,7 @@ export function EventRow({ event }: { event: AnomalyEvent }) {
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{reading ?? event.message}</p>
       {event.diagnosis ? <DiagnosisCallout diagnosis={event.diagnosis} /> : null}
+      {explain ? <ExplainPanel eventId={event.event_id} explain={explain} /> : null}
     </li>
   );
 }
@@ -79,11 +173,14 @@ export function EventLog({
   className,
   emptyText = "No anomalies. Every monitored value is within its limits.",
   description = "Detected on the gateway, newest first",
+  explain,
 }: {
   events: readonly AnomalyEvent[];
   className?: string;
   emptyText?: string;
   description?: string;
+  /** When given, every event gets an "Explain this event" button. */
+  explain?: ExplainFn;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const shown = filter === "all" ? events : events.filter((event) => event.severity === filter);
@@ -125,7 +222,7 @@ export function EventLog({
               aria-label="Anomaly events"
             >
               {shown.map((event) => (
-                <EventRow key={event.event_id} event={event} />
+                <EventRow key={event.event_id} event={event} {...(explain ? { explain } : {})} />
               ))}
             </ul>
           </ScrollArea>

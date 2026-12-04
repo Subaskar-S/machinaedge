@@ -46,6 +46,11 @@ services:
       MACHINAEDGE_MQTT_PORT: "1883"
       MACHINAEDGE_SIMULATOR_CONTROL_URL: http://simulator:5021
       MACHINAEDGE_CORS_ORIGINS: ${MACHINAEDGE_CORS_ORIGINS:-http://localhost:3000}
+      # Optional AI explanation. Empty means rule-based explanations only.
+      MACHINAEDGE_LLM_PROVIDER: ${MACHINAEDGE_LLM_PROVIDER:-gemini}
+      MACHINAEDGE_LLM_MODEL: ${MACHINAEDGE_LLM_MODEL:-}
+      MACHINAEDGE_LLM_API_KEY: ${MACHINAEDGE_LLM_API_KEY:-}
+      MACHINAEDGE_AI_RATE_PER_MINUTE: ${MACHINAEDGE_AI_RATE_PER_MINUTE:-10}
     volumes:
       # Not read-only on purpose: a WAL reader has to create the -shm file. The backend opens the
       # database with mode=ro and never writes it.

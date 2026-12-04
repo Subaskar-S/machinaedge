@@ -28,6 +28,12 @@ from machinaedge_backend.database import (
     Order,
 )
 from machinaedge_backend.errors import REQUEST_ID_HEADER, ApiError, install_error_handlers
+from machinaedge_backend.explain import (
+    MAX_CONTEXT_EVENTS,
+    Explainer,
+    Explanation,
+    GeminiClient,
+)
 from machinaedge_backend.ingest import Ingestor
 from machinaedge_backend.live import (
     GATEWAY_OFFLINE_AFTER_SECONDS,
@@ -43,6 +49,7 @@ from machinaedge_backend.models import (
     BackendMqttStatus,
     DatabaseStatus,
     ErrorDetail,
+    ExplainRequest,
     FaultRequest,
     GatewayPresence,
     GatewayPresenceStatus,
@@ -86,6 +93,7 @@ class Runtime:
     subscriber: MqttSubscriber
     simulator: SimulatorClient
     fault_limit: SlidingWindowLimit
+    explainer: Explainer
 
 
 def get_runtime(request: Request) -> Runtime:
@@ -110,13 +118,26 @@ def _seed_live_state(runtime: Runtime) -> None:
 
 
 def create_app(
-    settings: Settings, simulator_transport: httpx.AsyncBaseTransport | None = None
+    settings: Settings,
+    simulator_transport: httpx.AsyncBaseTransport | None = None,
+    llm_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         live = LiveState()
         broadcaster = Broadcaster()
         ingestor = Ingestor(live, broadcaster)
+        llm_limit = SlidingWindowLimit(settings.ai_rate_per_minute)
+        llm = (
+            GeminiClient(
+                settings.llm_model or "",
+                settings.llm_api_key or "",
+                settings.llm_timeout_seconds,
+                llm_transport,
+            )
+            if settings.llm_configured
+            else None
+        )
         runtime = Runtime(
             settings=settings,
             database=GatewayDatabase(settings.database_path),
@@ -126,6 +147,7 @@ def create_app(
             subscriber=MqttSubscriber(settings, ingestor),
             simulator=SimulatorClient(settings.simulator_url, simulator_transport),
             fault_limit=SlidingWindowLimit(settings.fault_rate_per_minute),
+            explainer=Explainer(llm, llm_limit.try_acquire),
         )
         app.state.runtime = runtime
         await asyncio.to_thread(_seed_live_state, runtime)
@@ -135,6 +157,7 @@ def create_app(
         finally:
             await runtime.subscriber.stop()
             await runtime.simulator.close()
+            await runtime.explainer.close()
 
     app = FastAPI(
         title="MachinaEdge backend",
@@ -164,6 +187,7 @@ def create_app(
 
     _add_read_routes(app)
     _add_simulator_routes(app)
+    _add_ai_routes(app)
     _add_websocket(app)
     return app
 
@@ -395,6 +419,34 @@ def _add_simulator_routes(app: FastAPI) -> None:
         """Return a simulated machine to normal (demo only, rate limited)."""
         _enforce_fault_limit(runtime)
         return JSONResponse(to_wire(await runtime.simulator.clear(machine_id)))
+
+
+# ------------------------------------------------------------------ AI explanation
+def _add_ai_routes(app: FastAPI) -> None:
+    @app.post("/api/ai/explain", response_model=Explanation, tags=["ai"])
+    async def explain(runtime: RuntimeDep, request: ExplainRequest) -> JSONResponse:
+        """Plain-language explanation of one stored anomaly. Advisory only, never an action.
+
+        Answers with a model-written text labelled `ai`, or with a `rule_based` text and the
+        reason the model was not used. Monitoring never depends on this endpoint.
+        """
+        try:
+            event = await asyncio.to_thread(runtime.database.anomaly_by_id, request.event_id)
+            if event is None:
+                raise ApiError(404, "unknown_event", f"no anomaly with id '{request.event_id}'")
+            recent = await asyncio.to_thread(
+                runtime.database.anomalies,
+                event.machine_id,
+                None,
+                None,
+                event.timestamp,
+                MAX_CONTEXT_EVENTS + 1,
+                "desc",
+            )
+        except DatabaseUnavailableError as error:
+            raise _database_down(error) from error
+        earlier = [item for item in recent if item.event_id != event.event_id]
+        return JSONResponse(to_wire(await runtime.explainer.explain(event, earlier)))
 
 
 # ------------------------------------------------------------------ WebSocket

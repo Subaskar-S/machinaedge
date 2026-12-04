@@ -239,6 +239,7 @@ function TrendAtPosition({
 
 /** The player. Mounted again (key) for every loaded range, so its position starts fresh. */
 function ReplayStage({ data, machineIds }: { data: Ready; machineIds: readonly string[] }) {
+  const { api } = useDashboard();
   const { from, to } = data.range;
   const [position, setPosition] = useState(() => {
     const wanted = startPosition(data.range, data.events);
@@ -404,6 +405,7 @@ function ReplayStage({ data, machineIds }: { data: Ready; machineIds: readonly s
           className="xl:sticky xl:top-20 xl:self-start"
           description="Recorded up to the replay position, newest first"
           emptyText="Nothing was recorded up to this moment."
+          explain={(eventId) => api.explainEvent(eventId)}
         />
       </div>
     </div>

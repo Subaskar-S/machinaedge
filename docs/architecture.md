@@ -102,6 +102,7 @@ the gateway is fine" during an outage.
 | `GET /api/telemetry/history` | `machine_id`, `from`, `to`, `limit` (1-1000), `cursor`; ascending, inclusive range |
 | `GET /api/anomalies` | Filters `machine_id`, `severity`, `from`, `to`, `limit`, `order` |
 | `GET/POST/DELETE /api/simulator/...` | Demo fault controls |
+| `POST /api/ai/explain` | Plain-language explanation of one stored anomaly. Labelled `ai` (Gemini, with the exact evidence sent) or `rule_based` with the reason the model was not used (no key, unreachable, timeout, bad answer, rate limit). Advisory text only, cached per event, rate limited (`MACHINAEDGE_AI_RATE_PER_MINUTE`). Monitoring never needs it. |
 | `WS /ws/telemetry` | Latest sample per machine and the gateway status first, then live frames |
 | `GET /openapi.json` | The API description |
 
