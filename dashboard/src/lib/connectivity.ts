@@ -29,6 +29,8 @@ export interface ConnectivityInput {
   invalidFrames: number;
 }
 
+/** A few records are always on their way to the broker; only more than this counts as a backlog. */
+export const IN_FLIGHT_RECORDS = 10;
 function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
@@ -96,19 +98,26 @@ export function deriveChain({ status, statusError, connection }: ConnectivityInp
   }
 
   let broker: ChainNode;
-  if (report === undefined && storing && status !== null) {
+  // The gateway's last report cannot be newer than the backend's link to the broker: while that
+  // link is down, "connected" in an old report is stale.
+  const brokerLinkDown = status !== null && status.mqtt.state !== "connected";
+  if (
+    status !== null &&
+    ((report === undefined && storing) || (report !== undefined && brokerLinkDown))
+  ) {
     const back = status.mqtt.state === "connected";
     broker = {
       id: "broker",
       label: "MQTT broker",
       tone: back ? "warn" : "bad",
-      detail: `${back ? "Reconnected" : "Unreachable"}${queuedText}`,
+      detail: back
+        ? `Catching up${queued > 0 ? ` · ${plural(queued, "record")} to send` : ""}`
+        : `Unreachable${queuedText}`,
     };
   } else if (report === undefined) {
     broker = { id: "broker", label: "MQTT broker", tone: "unknown", detail: "Not reported" };
   } else {
-    const pending = report.mqtt.outbox_pending;
-    const queued = pending > 0 ? ` · ${plural(pending, "record")} queued` : "";
+    const connected = report.mqtt.state === "connected";
     broker = {
       id: "broker",
       label: "MQTT broker",
@@ -118,10 +127,11 @@ export function deriveChain({ status, statusError, connection }: ConnectivityInp
           : report.mqtt.state === "reconnecting"
             ? "warn"
             : "bad",
-      detail:
-        report.mqtt.state === "connected"
-          ? `Delivering${queued}`
-          : `${report.mqtt.state === "reconnecting" ? "Reconnecting" : "Disconnected"}${queued}`,
+      detail: connected
+        ? queued > 0
+          ? `Catching up · ${plural(queued, "record")} to send`
+          : "Delivering"
+        : `${report.mqtt.state === "reconnecting" ? "Reconnecting" : "Disconnected"}${queuedText}`,
     };
   }
 
@@ -163,7 +173,8 @@ export function outboxBacklog(status: StatusResponse | null): number {
   const fromDatabase = status?.database.outbox_pending ?? 0;
   const gateway = status?.gateway;
   const reported = gateway?.state === "online" ? (gateway.status?.mqtt.outbox_pending ?? 0) : 0;
-  return Math.max(fromDatabase, reported);
+  const total = Math.max(fromDatabase, reported);
+  return total > IN_FLIGHT_RECORDS ? total : 0;
 }
 
 /**

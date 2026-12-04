@@ -96,7 +96,7 @@ function Scrubber({
   );
   return (
     <div role="group" aria-label="Replay position" className="flex flex-col gap-1">
-      <div ref={ref} className="relative h-7" data-flags={flags.length}>
+      <div ref={ref} className="relative h-7 pointer-coarse:h-11" data-flags={flags.length}>
         {clusters.map((cluster) => (
           <button
             key={cluster.id}
@@ -112,7 +112,7 @@ function Scrubber({
             }}
             style={{ left: `${cluster.percent}%` }}
             className={cn(
-              "absolute top-0 flex h-7 min-w-7 -translate-x-1/2 items-center justify-center gap-1 rounded-sm border border-border bg-card px-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+              "absolute top-0 flex h-7 min-w-7 pointer-coarse:h-11 pointer-coarse:min-w-11 -translate-x-1/2 items-center justify-center gap-1 rounded-sm border border-border bg-card px-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
               SEVERITY_TEXT[cluster.severity],
             )}
           >

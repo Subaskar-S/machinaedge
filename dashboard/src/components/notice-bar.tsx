@@ -10,11 +10,13 @@ export function NoticeBar({ notices }: { notices: readonly Notice[] }) {
     return null;
   }
   return (
-    <div className="flex flex-col gap-2" role="status" aria-live="polite">
+    <div className="flex flex-col gap-2">
       {notices.map((notice) => (
         <Alert
           key={notice.id}
           data-notice={notice.id}
+          // One announcement per notice: the Alert is the live region, not a wrapper around it.
+          role={notice.tone === "bad" ? "alert" : "status"}
           className={cn(
             notice.tone === "bad"
               ? "border-critical/50 bg-critical/10"

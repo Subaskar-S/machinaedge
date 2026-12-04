@@ -24,7 +24,10 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-rail/95 backdrop-blur">
       <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 lg:px-6">
-        <Link href="/" className="flex items-center gap-2.5 text-foreground no-underline">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 text-foreground no-underline pointer-coarse:min-h-11"
+        >
           <BrandMark className="size-7 text-primary" />
           <span className="flex flex-col leading-none">
             <span className="text-lg font-bold tracking-tight">MachinaEdge</span>
@@ -42,7 +45,7 @@ export function SiteHeader() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                  "flex items-center rounded-md px-3 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11",
                   active
                     ? "bg-accent text-accent-foreground"
                     : "text-muted-foreground hover:text-foreground",

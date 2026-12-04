@@ -11,7 +11,11 @@ import { StatusResponse } from "@/lib/schemas";
 
 import { fixture } from "./support";
 
-const online = StatusResponse.parse(fixture("status-online"));
+// The exported sample has no broker link (the export runs without MQTT); a healthy stack has one.
+const online = StatusResponse.parse({
+  ...(fixture("status-online") as object),
+  mqtt: { state: "connected" },
+});
 const unknown = StatusResponse.parse(fixture("status-unknown"));
 
 function withGateway(change: (status: StatusResponse) => void): StatusResponse {
@@ -78,7 +82,7 @@ describe("deriveChain", () => {
     });
     expect(nodeOf(base({ status }), "broker")).toMatchObject({
       tone: "ok",
-      detail: "Delivering · 312 records queued",
+      detail: "Catching up · 312 records to send",
     });
     expect(outboxBacklog(status)).toBe(312);
   });
@@ -87,12 +91,12 @@ describe("deriveChain", () => {
     const status = withGateway((s) => {
       if (s.gateway.status) {
         s.gateway.status.mqtt.state = "reconnecting";
-        s.gateway.status.mqtt.outbox_pending = 1;
+        s.gateway.status.mqtt.outbox_pending = 30;
       }
     });
     expect(nodeOf(base({ status }), "broker")).toMatchObject({
       tone: "warn",
-      detail: "Reconnecting · 1 record queued",
+      detail: "Reconnecting · 30 records queued",
     });
   });
 
@@ -113,7 +117,8 @@ describe("deriveChain", () => {
     expect(nodeOf(base({ status: allUp, connection: "reconnecting" }), "backend")?.tone).toBe(
       "warn",
     );
-    expect(nodeOf(base(), "backend")?.detail).toBe("Live feed link down");
+    const linkDown = withGateway((s) => (s.mqtt.state = "disconnected"));
+    expect(nodeOf(base({ status: linkDown }), "backend")?.detail).toBe("Live feed link down");
     const noDb = withGateway((s) => (s.database.state = "unavailable"));
     expect(nodeOf(base({ status: noDb }), "backend")).toMatchObject({
       tone: "warn",
@@ -261,5 +266,32 @@ describe("chain while only the broker is out", () => {
     expect(deriveChain({ ...input, status: back }).find((n) => n.id === "broker")?.tone).toBe(
       "warn",
     );
+  });
+});
+
+describe("a few records in flight are not a backlog", () => {
+  it("keeps saying Delivering and hides the stored-locally chip", () => {
+    const status = structuredClone(online);
+    if (status.gateway.status) status.gateway.status.mqtt.outbox_pending = 4;
+    status.database.outbox_pending = 4;
+    expect(outboxBacklog(status)).toBe(0);
+    const input = { status, statusError: null, connection: "live", invalidFrames: 0 } as const;
+    expect(deriveChain(input).find((node) => node.id === "broker")?.detail).toBe("Delivering");
+  });
+});
+
+describe("an old gateway report must not hide that the broker link is down", () => {
+  it("says Unreachable in the first seconds, while the last report still says connected", () => {
+    const status = StatusResponse.parse({
+      ...structuredClone(StatusResponse.parse(fixture("status-online"))),
+      mqtt: { state: "reconnecting" },
+    });
+    if (status.gateway.status) status.gateway.status.mqtt.outbox_pending = 16;
+    status.database.outbox_pending = 16;
+    const input = { status, statusError: null, connection: "live", invalidFrames: 0 } as const;
+    expect(deriveChain(input).find((node) => node.id === "broker")).toMatchObject({
+      tone: "bad",
+      detail: "Unreachable · 16 records queued",
+    });
   });
 });

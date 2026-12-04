@@ -202,6 +202,10 @@ describe("Overview", () => {
     expect(await screen.findByText("Running offline")).toBeInTheDocument();
     expect(screen.getByText(/312 records are stored safely on the gateway/)).toBeInTheDocument();
     expect(document.querySelector("[data-backlog='312']")).not.toBeNull();
+    // Announced once: the notice itself is the live region, no wrapper repeats it.
+    const notice = document.querySelector("[data-notice='offline-first']");
+    expect(notice?.getAttribute("role")).toBe("status");
+    expect(notice?.parentElement?.closest("[role='status'], [role='alert']")).toBeNull();
   });
 
   it("starts with calm placeholders when no machine has reported yet", async () => {
