@@ -33,6 +33,7 @@
     "next-env.d.ts",
     "src",
     "tests",
+    "e2e",
     "*.ts",
     "*.mjs",
     ".next/types/**/*.ts",

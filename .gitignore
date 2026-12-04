@@ -53,3 +53,7 @@ dashboard/next-env.d.ts
 *.tsbuildinfo
 # Browser automation output (screenshots, console logs, traces)
 .playwright-mcp/
+
+# Playwright runner output
+dashboard/test-results/
+dashboard/playwright-report/
