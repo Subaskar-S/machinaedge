@@ -98,3 +98,25 @@ history (named volume `<project>_gateway-data`). On the 1 GB VM do not build the
 elsewhere and copy them as described above, then run `docker compose --profile public up -d --no-build`
 (add a service name, for example `dashboard`, to restart only that one). History is kept either way. `docker compose --profile public down` stops everything and keeps the
 volume; add `-v` to delete the history.
+
+## Keeping the public demo alive for weeks
+
+The demo VM is a free, single machine. These are the things that can take it down, in order of risk.
+Figures are from the live VM on 2026-12-05.
+
+| Risk | What to know | What to do |
+|---|---|---|
+| Idle reclamation | Oracle may reclaim an Always Free compute instance that stays idle for 7 days: CPU at the 95th percentile below 20% and network below 20% ([Oracle documentation](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)). This VM runs at a low load (load average about 0.8). Whether it counts as idle was not checked. | In the OCI Console open the instance, then Metrics, and read the CPU graph. Check Oracle's current terms for whether upgrading to Pay As You Go changes reclamation. If you upgrade, set a budget alert. |
+| Disk growth | The gateway database grew by about 250 to 280 MB a day with two simulated machines (127 MB after 11 hours). That is about 25 GB in three months. The VM has 48 GB with 42 GB free. | Run `df -h` once a month. Do not set `MACHINAEDGE_MAX_DATABASE_BYTES`: writes beyond it fail with `full` and samples are lost. |
+| Outage nobody notices | Nothing alerts you when the VM stops. | Add a free external monitor (for example UptimeRobot) on `https://<domain>/api/health` every 5 minutes with an email alert. |
+| Domain | The demo uses a free DuckDNS name. The VM address also works as `<ip-with-dashes>.sslip.io`, which is already allowed in `MACHINAEDGE_CORS_ORIGINS`. | Keep the DuckDNS token safe and log in now and then to confirm the name still exists. |
+| HTTPS certificate | Caddy renews it by itself. | Keep ports 80 and 443 open. Do not change the Caddy volume. |
+| Gemini key | If the key expires or its quota is used up, "Explain this event" answers with a labelled rule-based text. Monitoring is not affected. | Replace the key in the VM's `.env`, then `docker compose --profile public up -d --no-build backend`. |
+| Lost access | Without the SSH key you cannot log in to the VM. | Keep a backup of the key and of the account's email address. |
+
+Routine, two minutes a week: open the demo, press **Simulate fault** once, check that the incident
+appears, then clear it. Once a month: `df -h`, `docker compose --profile public ps`, and the CPU graph.
+
+Do not run `docker compose up --build` on the VM (it has 1 GB of RAM) and do not merge dependency
+updates into the running demo without a green CI run. After a reboot the stack starts by itself, which
+was tested.
