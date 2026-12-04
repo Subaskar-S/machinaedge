@@ -25,6 +25,16 @@ before a fault. Kiroween 2026, category: Resurrection.
 
 ![Replay with event flags and scrubber](docs/screenshots/replay.png)
 
+## Status: what is built and what is not
+
+| Built, tested and shown in the demo | Not built yet |
+|---|---|
+| Modbus TCP polling (read only) of two simulated machines, one with float32 CDAB and Modicon addresses | AI register mapping from PDF manuals (planned, would always need human approval) |
+| Edge anomaly detection with rule-based diagnosis, no cloud | LLM fault explanations (planned, with a labelled fallback) |
+| Durable SQLite outbox, MQTT delivery, survives broker outages | Real hardware and Modbus RTU: only the simulator was used |
+| REST and WebSocket API, live dashboard, replay of stored history | A hosted public demo URL (the Compose and Caddy setup is ready, see [deployment](docs/deployment.md)) |
+| Docker Compose stack, smoke test, browser scenarios, benchmark | Authentication, TLS to the broker (see [security](SECURITY.md) and the [roadmap](docs/roadmap.md)) |
+
 ## Run it
 
 Needs Docker with Compose. From the repository root:
@@ -46,6 +56,9 @@ Only the dashboard (3000), API (8000) and broker (1883) are published, and only 
 Modbus port 5020 and the simulator control port 5021 stay on the Compose network. The demo broker
 allows anonymous clients: do not expose it. See [security notes](#security).
 
+To see the replay with data, run `make demo`: it starts the stack, records a three-minute scenario
+with two faults through the real simulator and gateway, and opens the replay page.
+
 ## How it fits together
 
 ```
@@ -61,6 +74,10 @@ Python simulator --Modbus TCP--> C++ gateway --> SQLite (single writer: the gate
 | `backend/` | Python (FastAPI) | REST history, WebSocket live feed, read-only SQLite, fault proxy |
 | `dashboard/` | TypeScript (Next.js) | Live view, incidents, events, connectivity, replay |
 | `contracts/` | JSON Schema, Zod | One source of truth for telemetry, anomaly and status messages |
+| `config/machines/` | JSON | One file per machine: addresses, scaling, limits, diagnosis rules |
+| `infrastructure/` | Mosquitto, Caddy config | Broker settings and the HTTPS entry point of the public profile |
+| `tools/`, `tests/` | Python | Smoke test, demo, benchmark, dev stack; cross-language and integration tests |
+| `docs/`, `.kiro/` | Markdown | Documentation; Kiro specs, steering, hooks and agents |
 
 More: [public deployment](docs/deployment.md), [benchmarks](docs/benchmarks.md), [architecture](docs/architecture.md), [data contracts](docs/data-contracts.md),
 [Modbus conventions](docs/modbus-conventions.md), [roadmap](docs/roadmap.md).
@@ -92,8 +109,9 @@ tested with generated inputs.
 - SQLite has one writer, the gateway. The backend opens it with `mode=ro`.
 - The Mosquitto config is a demo: anonymous access on a port published to localhost only. Use
   `allow_anonymous false` with a password file before any real deployment.
-- Secrets belong in `.env` (ignored by git). Nothing in this repository needs one: the optional AI
-  features are off by default and monitoring never calls a cloud service.
+- Secrets belong in `.env` (ignored by git). Nothing in this repository needs one: monitoring,
+  storage and anomaly detection never call a cloud service or an LLM.
+- The demo fault buttons only change the simulated machines and are rate limited.
 
 ## Built with Kiro
 

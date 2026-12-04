@@ -16,7 +16,7 @@
  +--------+---------+     read-only          +--------v------------------v-----+
  | FastAPI backend  | <--------------------- | Mosquitto broker                |
  | REST + WebSocket | -- subscribes -------> |                                 |
- | AI mapping (opt.)|                        +---------------------------------+
+ | (AI: planned)    |                        +---------------------------------+
  +--------+---------+
           | HTTP :8000 / WS
  +--------v---------+
@@ -37,18 +37,33 @@
 
 ## Gateway internal modules (edge/)
 
-`modbus_client`, `register_codec` (decode/scale), `config_loader`, `data_processor`,
-`anomaly_detector`, `storage` (SQLite + outbox), `mqtt_publisher`, `gateway` (wiring, threads,
-shutdown). Each is constructed with its dependencies injected so it can be unit-tested alone.
+| Module | Job |
+|---|---|
+| `machine_config`, `address` | Load and validate a machine file; convert `modicon_4xxxx` and `pdu` addresses |
+| `register_codec` | Decode and encode registers (data type, byte order, word order, scale, offset) |
+| `modbus_transport`, `libmodbus_transport` | The read-only transport interface (function codes 3 and 4) and its libmodbus implementation |
+| `poller`, `backoff` | Plan reads (at most 125 registers per request), poll, track link state, retry with back-off |
+| `anomaly_detector`, `rolling_stats`, `diagnosis_engine` | Limits, z-score outliers, stale data, and the rule-based diagnosis |
+| `storage`, `storage_schema` | SQLite in WAL mode, one transaction per sample, outbox, sequence numbers, migrations |
+| `machine_worker`, `latency_window` | One thread per machine: poll, detect, store; logs poll-to-commit latency |
+| `outbox_dispatcher`, `mosquitto_sink`, `status_message` | Send outbox rows oldest first and mark them sent only after the broker acknowledges; retained status |
+| `gateway`, `logger`, `main` | Wiring, threads, JSON-lines log, clean shutdown on SIGTERM |
+
+Every module receives its dependencies through its constructor, so each can be unit-tested alone.
 
 ## Offline-first flow
 
 1. Poll loop reads the machine, decodes, builds a telemetry message with a fresh `message_id`.
 2. In one SQLite transaction: insert telemetry, insert anomalies, insert outbox rows.
-3. Publisher thread drains the outbox oldest first with QoS 1. A row is marked sent only after
+3. The outbox dispatcher thread drains the outbox oldest first with QoS 1. A row is marked sent only after
    the broker acknowledges it.
 4. If the broker is down, polling and storage continue. On reconnect the backlog drains.
 5. Backend de-duplicates on `message_id`. Duplicates are harmless.
+
+The gateway runs one worker thread per machine plus one dispatcher thread. The gateway status travels
+over MQTT too, so it disappears with the broker; the backend therefore also reads `outbox_pending` and
+`last_telemetry_at` straight from the database, and the dashboard uses them to say "the broker is out,
+the gateway is fine" during an outage.
 
 ## Storage details (implemented in `edge/src/storage.cpp`)
 
@@ -97,6 +112,7 @@ shutdown). Each is constructed with its dependencies injected so it can be unit-
   rendered. `lib/live-feed.ts` folds WebSocket frames into state (de-duplicates, rolling window, reconnect with back-off).
 - `lib/alerts.ts` and `lib/connectivity.ts` hold the wording and rules for abnormal values, the connectivity chain and the
   notices. The dashboard has no thresholds of its own: it only reads the limits that arrive inside anomaly events.
+- `components/incident-banner.tsx` lists machines that are abnormal now, with the gateway's own diagnosis text.
 - `lib/replay.ts` is the pure logic of the replay view (which sample was current at a moment, playback, range presets).
 
 ## Ports
@@ -105,9 +121,18 @@ shutdown). Each is constructed with its dependencies injected so it can be unit-
 |---|---|---|
 | Modbus simulator | 5020 | Compose network only |
 | Simulator control | 5021 | Compose network only |
-| Mosquitto | 1883 | localhost for the demo |
-| FastAPI | 8000 | localhost / demo URL |
-| Next.js | 3000 | localhost / demo URL |
+| Mosquitto | 1883 | `127.0.0.1` of the host |
+| FastAPI | 8000 | `127.0.0.1` of the host |
+| Next.js | 3000 (`MACHINAEDGE_DASHBOARD_PORT`) | `127.0.0.1` of the host |
+| Caddy (profile `public`) | 80, 443 | The only service meant for the internet; proxies `/api/*` and `/ws/*` to FastAPI, the rest to Next.js |
+
+## Deployment
+
+`compose.yaml` runs five services (simulator, gateway, backend, dashboard, Mosquitto). The SQLite file
+lives on the named volume `gateway-data`, mounted into the gateway (writer) and the backend (read-only
+connection, but a writable mount because a WAL reader creates the `-shm` file). `docker compose --profile
+public up -d` adds Caddy for HTTPS on one origin. Steps and what was verified: [deployment.md](deployment.md).
+Measured gateway figures: [benchmarks.md](benchmarks.md).
 
 ## Dependencies
 
@@ -118,8 +143,8 @@ shutdown). Each is constructed with its dependencies injected so it can be unit-
 | Storage | SQLite3 (WAL) |
 | MQTT (C++) | libmosquitto (ADR 0002) |
 | JSON (C++) | nlohmann/json |
-| Tests | GoogleTest, pytest, Hypothesis, Vitest |
-| Backend | FastAPI, Pydantic, paho-mqtt or aiomqtt |
+| Tests | GoogleTest, pytest, Hypothesis, Vitest, Playwright |
+| Backend | FastAPI, Pydantic, aiomqtt, uvicorn |
 | Frontend | Next.js, TypeScript, Tailwind, Recharts, Zod |
 
 ## Integration risks

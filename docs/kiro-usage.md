@@ -212,6 +212,24 @@ Config: `.kiro/settings/mcp.json`. Each server was started by a JSON-RPC `initia
     it caught Prettier rewriting them (they are now in `.prettierignore`).
   - Charts and sparklines had a floor added on their scale after the screenshot showed 0.3 % noise filling the whole box.
   - shadcn's template pulled in an extra `cn` npm package; replaced by a 4-line helper on `clsx` and `tailwind-merge`.
+- Tasks 12 and 13 (replay, Docker, tests against the real stack): the `dashboard-e2e` agent drove the running stack through
+  the Playwright MCP server on desktop and 390 px widths and found defects that unit tests could not:
+  - replay flags of events a few seconds apart overlapped and only the top one could be clicked (now merged into clusters);
+  - the replay page and the Trend card overflowed sideways on a phone, and the slider read out a raw epoch number;
+  - **with the Docker stack and the broker stopped, the dashboard reported "Gateway: Fault, Silent" although the gateway was
+    storing normally**, because its status travels over MQTT. The backend now reads the outbox backlog from the database.
+    A second browser run found that for six seconds the node still read "Catching up"; fixed with a unit test.
+- Building the Docker images for the first time found that the dashboard ignored every `NEXT_PUBLIC_*` build value: Next.js
+  only replaces the full `process.env.NAME` form in browser code. Found by running the dashboard behind Caddy and reading the
+  console (CORS error against `localhost:8000`); fixed with a guard test.
+- The new CI `stack` job ran the Compose stack and the Playwright scenarios on GitHub: it exposed a test that clicked
+  "Pause" after a 30x replay had already reached the end of its range. Fixed by replaying at real speed.
+- `docs/benchmarks.md` holds measured numbers only. To get a latency figure the gateway gained a `LatencyWindow` and logs
+  `poll_to_commit_latency`.
+- Dependabot, added for repo hygiene, opened 16 pull requests at once, mostly major upgrades of pinned toolchains (Python 3.15,
+  Ubuntu 25.10, TypeScript 7). They were closed and the configuration now allows grouped minor and patch updates only.
+- Still **TO RECORD**: Kiro CLI/Web/Crew use, the spec versus vibe comparison, what each hook caught over the whole build.
+
 ## Limits and corrections encountered
 
 - Supervised mode refused to write JSON Schema files with a remote `$schema` URL. Work continued in Autopilot instead of

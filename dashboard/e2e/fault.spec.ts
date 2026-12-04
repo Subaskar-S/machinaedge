@@ -45,7 +45,7 @@ test("fault: incident with diagnosis appears and can be replayed", async ({ page
     await next.click();
     await expect(clock).not.toHaveText(stepped ?? "");
   }
-  await page.getByRole("radio", { name: "30×" }).click();
+  await page.getByRole("radio", { name: "1×" }).click();
   const paused = await clock.textContent();
   await page.getByRole("button", { name: /^(Play|Replay)$/ }).click();
   await expect(clock).not.toHaveText(paused ?? "");
