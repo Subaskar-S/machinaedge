@@ -124,6 +124,8 @@ Pages: Overview (cards, live chart, alerts, connectivity), Replay (range picker,
 | P8 | For any history range and page size, concatenating all pages yields each stored sample in range exactly once, in ascending timestamp order | R7.2, R10.1 |
 | P9 | For any machine config with `origin: ai_mapping`, activation succeeds only if `approved_by` and `approved_at` are present | R3.4, R11.3 |
 | P10 | For any telemetry sample the gateway serialises, the JSON validates against `telemetry.v1` | R14, contracts |
+| P11 | For any anomaly and any language-model reply, the explanation is `ai` only when the reply passed validation, otherwise `rule_based` with a reason; it never fails | R12 |
+| P12 | The evidence sent to the model equals the evidence shown to the user, and the API key is never in the request URL or body | R12, security |
 
 ## Testing strategy
 

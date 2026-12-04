@@ -10,6 +10,7 @@ the model was given. Event text comes from the gateway and is passed as quoted d
 told to treat it as data.
 """
 
+import asyncio
 import json
 import logging
 from typing import Annotated, Any, Final, Literal
@@ -23,7 +24,10 @@ LOGGER = logging.getLogger(__name__)
 
 GEMINI_BASE_URL: Final = "https://generativelanguage.googleapis.com"
 MAX_CONTEXT_EVENTS: Final = 5
-MAX_OUTPUT_TOKENS: Final = 1024
+MAX_OUTPUT_TOKENS: Final = 2048
+RETRY_STATUS: Final = frozenset({500, 502, 503, 504})
+RETRY_DELAY_SECONDS: Final = 0.7
+TOO_MANY: Final = 429
 MAX_SUMMARY_LENGTH: Final = 600
 MAX_CHECK_LENGTH: Final = 300
 MAX_CHECKS: Final = 5
@@ -175,22 +179,45 @@ class GeminiClient:
                 "responseMimeType": "application/json",
             },
         }
-        try:
-            response = await self._client.post(
-                f"/v1beta/models/{self.model}:generateContent", json=body
-            )
-        except httpx.TimeoutException as error:
-            raise LlmError("timeout") from error
-        except httpx.HTTPError as error:
-            raise LlmError("unreachable") from error
+        response = await self._post(body)
         if response.status_code != httpx.codes.OK:
             LOGGER.warning("language model answered HTTP %s", response.status_code)
-            raise LlmError("unreachable")
+            # 429 is the provider's own quota: say so instead of calling the service unreachable.
+            raise LlmError("rate_limited" if response.status_code == TOO_MANY else "unreachable")
         try:
-            text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+            payload = response.json()
+            text = payload["candidates"][0]["content"]["parts"][0]["text"]
             return _ModelAnswer.model_validate_json(text)
         except (KeyError, IndexError, TypeError, ValueError, ValidationError) as error:
+            finish = _finish_reason(response)
+            LOGGER.warning(
+                "language model answer rejected (%s, finish reason %s)",
+                type(error).__name__,
+                finish,
+            )
             raise LlmError("bad_response") from error
+
+    async def _post(self, body: dict[str, Any]) -> httpx.Response:
+        """One call, and one retry after a short pause when the service has a server error (5xx)."""
+        url = f"/v1beta/models/{self.model}:generateContent"
+        for attempt in range(2):
+            try:
+                response = await self._client.post(url, json=body)
+            except httpx.TimeoutException as error:
+                raise LlmError("timeout") from error
+            except httpx.HTTPError as error:
+                raise LlmError("unreachable") from error
+            if response.status_code not in RETRY_STATUS or attempt == 1:
+                return response
+            await asyncio.sleep(RETRY_DELAY_SECONDS)
+        raise AssertionError("unreachable")  # pragma: no cover - the loop always returns
+
+
+def _finish_reason(response: httpx.Response) -> str:
+    try:
+        return str(response.json()["candidates"][0].get("finishReason", "unknown"))
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+        return "unknown"
 
 
 class Explainer:

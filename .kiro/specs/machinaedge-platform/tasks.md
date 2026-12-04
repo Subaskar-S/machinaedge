@@ -186,8 +186,12 @@ Tasks marked with `*` are property-based or extra tests and may be skipped for a
     - _Requirements: 11.3_
   - [ ] 14.4 Graceful degradation when the LLM is unavailable
     - _Requirements: 11.4_
-  - [ ] 14.5 Fault explanation with AI-generated and rule-based labelled fallback
+  - [x] 14.5 Fault explanation with AI-generated and rule-based labelled fallback
+    - `POST /api/ai/explain`, Gemini over HTTP, labelled `ai` or `rule_based` with a reason, cache, rate limit, "Explain this event" button.
+    - Checked against the real Gemini API from Docker (see `docs/kiro-usage.md`).
     - _Requirements: 12.1, 12.2, 12.3_
+  - [x]* 14.6 Property tests P11 and P12 (`backend/tests/test_ai_explain_properties.py`)
+    - P11: for any anomaly and any model reply the label is truthful and the answer never fails. P12: the user sees exactly the evidence the model got, and never the key.
 
 - [ ] 15. Submission
   - [ ] 15.1 README, architecture diagram, demo script

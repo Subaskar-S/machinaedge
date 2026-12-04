@@ -99,6 +99,7 @@ def test_without_a_key_the_answer_is_rule_based(
     ("handler", "reason"),
     [
         (lambda _r: httpx.Response(503), "unreachable"),
+        (lambda _r: httpx.Response(429), "rate_limited"),
         (lambda _r: _gemini_reply("not json"), "bad_response"),
         (lambda _r: _gemini_reply(json.dumps({"summary": ""})), "bad_response"),
         (lambda _r: httpx.Response(200, json={"candidates": []}), "bad_response"),
@@ -173,3 +174,24 @@ def test_missing_database_is_503(tmp_path: Path) -> None:
     env = {"MACHINAEDGE_DB_PATH": str(tmp_path / "none.db")}
     with TestClient(create_app(Settings.from_env(env))) as client:
         assert _explain(client).status_code == 503
+
+
+def test_one_busy_answer_is_retried_once(
+    database: GatewayDb, open_client: Callable[..., TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("machinaedge_backend.explain.RETRY_DELAY_SECONDS", 0)
+    answers = iter([httpx.Response(503), _gemini_reply(json.dumps(MODEL_TEXT))])
+    model = FakeModel(lambda _r: next(answers))
+    body = _explain(open_client(model)).json()
+    assert body["source"] == "ai"
+    assert len(model.requests) == 2
+
+
+def test_a_second_busy_answer_gives_up(
+    database: GatewayDb, open_client: Callable[..., TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("machinaedge_backend.explain.RETRY_DELAY_SECONDS", 0)
+    model = FakeModel(lambda _r: httpx.Response(503))
+    body = _explain(open_client(model)).json()
+    assert body["fallback_reason"] == "unreachable"
+    assert len(model.requests) == 2

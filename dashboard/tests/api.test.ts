@@ -170,4 +170,21 @@ describe("ApiClient.explainEvent", () => {
       .catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(ContractError);
   });
+
+  it("waits longer than the normal request timeout for the model", async () => {
+    // A fetcher that honours the abort signal and answers after 50 ms. The normal timeout is 5 ms.
+    const slow: typeof fetch = (_input, init) =>
+      new Promise<Response>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          resolve(respond(body));
+        }, 50);
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(new DOMException("aborted", "AbortError"));
+        });
+      });
+    const api = new ApiClient({ baseUrl: BASE, fetcher: slow, timeoutMs: 5 });
+    await expect(api.explainEvent(eventId)).resolves.toMatchObject({ source: "rule_based" });
+    await expect(api.getStatus()).rejects.toBeInstanceOf(NetworkError);
+  });
 });

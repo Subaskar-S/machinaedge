@@ -228,6 +228,16 @@ Config: `.kiro/settings/mcp.json`. Each server was started by a JSON-RPC `initia
   `poll_to_commit_latency`.
 - Dependabot, added for repo hygiene, opened 16 pull requests at once, mostly major upgrades of pinned toolchains (Python 3.15,
   Ubuntu 25.10, TypeScript 7). They were closed and the configuration now allows grouped minor and patch updates only.
+- Task 14.5 (AI explanation): unit tests used a fake model, so the first run against real Gemini through the Compose stack
+  and the browser (`dashboard-e2e` agent) found what they could not:
+  - the browser client aborted after 8 s while the model needs 4 to 9 s, so the explain call now has its own 45 s timeout;
+  - the 10 s backend timeout was too tight (some real calls took longer): now 20 s, with one retry on a 5xx answer;
+  - a rejected model answer left no trace in the log: the backend now logs the error type and the model's finish reason;
+  - after four quick calls the provider answered HTTP 429 (the key's own quota). The backend had called that "unreachable"; it
+    now reports `rate_limited`, and `.env.example` says to keep `MACHINAEDGE_AI_RATE_PER_MINUTE` at or below the key's quota.
+  - Property tests P11 and P12 (Hypothesis, any model reply) were checked by mutation: removing the summary length limit made
+    P11 fail.
+  - Open observation: one click on "Explain this event" showed nothing at first in a browser snapshot; not reproduced.
 - Still **TO RECORD**: Kiro CLI/Web/Crew use, the spec versus vibe comparison, what each hook caught over the whole build.
 
 ## Limits and corrections encountered

@@ -27,6 +27,8 @@ import {
 
 export const REQUEST_TIMEOUT_MS = 8000;
 export const MAX_HISTORY_PAGES = 40;
+/** The backend waits up to 20 s for the model (and may retry once), so this must be longer. */
+export const EXPLAIN_TIMEOUT_MS = 45_000;
 const HISTORY_PAGE_SIZE = 1000;
 
 export class NetworkError extends Error {
@@ -85,8 +87,9 @@ export class ApiClient {
     schema: S,
     init: RequestInit = {},
     signal?: AbortSignal,
+    timeoutMs: number = this.timeoutMs,
   ): Promise<z.infer<S>> {
-    const timeout = AbortSignal.timeout(this.timeoutMs);
+    const timeout = AbortSignal.timeout(timeoutMs);
     const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
     let response: Response;
     try {
@@ -209,6 +212,7 @@ export class ApiClient {
         body: JSON.stringify({ event_id: eventId }),
       },
       signal,
+      Math.max(this.timeoutMs, EXPLAIN_TIMEOUT_MS),
     );
   }
 
