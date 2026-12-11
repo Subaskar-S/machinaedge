@@ -15,7 +15,7 @@
     "test": "pnpm -r run test"
   },
   "devDependencies": {
-    "prettier": "^3.3.0"
+    "prettier": "^3.10.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
